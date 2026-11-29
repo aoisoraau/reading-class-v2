@@ -1,76 +1,143 @@
 /* Qinghai Lake, an original fixed-viewpoint landscape. */
 (() => {
   const engine = new URL('vendor/three.module.js', document.currentScript.src).href;
-  const meadowURL=new URL("meadow.js?v=20261129g",document.currentScript.src).href;
-  const wildlifeURL=new URL("wildlife.js?v=20261129g",document.currentScript.src).href;
+  const meadowURL=new URL("meadow.js?v=20261129land",document.currentScript.src).href;
+  const wildlifeURL=new URL("wildlife.js?v=20261129land",document.currentScript.src).href;
   const finishURL=new URL("oil-finish.js",document.currentScript.src).href;
-  const shoreURL=new URL("shore-paint.jpg",document.currentScript.src).href;
+  const shoreURL=new URL("meadow-vista.jpg",document.currentScript.src).href;
   const bedURL=new URL("lakebed-paint.jpg",document.currentScript.src).href;
+  const ridgeURL=new URL("ridge-profile.js",document.currentScript.src).href;
   const rockURL=new URL("mountain-paint.jpg",document.currentScript.src).href;
   const skyURL=new URL("lake-sky.jpg",document.currentScript.src).href;
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
-  const shots = {grass:[-5,.3,0],fish:[1.50,-.62,-.60],lake:[0,0,-43],road:[18,3.5,-47],cloud:[-12,14,-35],birds:[-3.6,2.05,-10.8]};
+  // The path follows one azimuth through the grass bank; optics are independent.
+  const startX=-8.45,startZ=5.70,azimuth=Math.atan2(1,.48);
+  const forwardX=Math.sin(azimuth),forwardZ=-Math.cos(azimuth);
+  const pathMin=-2.60,pathMax=4.55,stride=.65;
+  const bankAt=z=>-2.6+.48*z+.06*Math.sin(z*.36);
+  function groundAt(x,z){
+    // The mesh uses half-metre strips. Interpolate the bank edge exactly as drawn.
+    const za=Math.floor(z*2)/2,zb=za+.5;
+    const left=bankAt(za),right=bankAt(zb),edge=left+(right-left)*(z-za)*2-.42;
+    return .18+.07*(edge-x)/(edge+47);
+  }
+  const opening={pitch:-.152,fov:46};
+  const shots=Object.freeze({
+    up:{pitch:.23,fov:45},down:{pitch:-.46,fov:56},
+    far:{pitch:.012,fov:22},near:{pitch:-.39,fov:24}
+  });
   function mount(canvas, options={}) {
-    const listeners=[], pointers=new Map();
-    let ended=false, scene, camera, renderer, finish, animateWorld, observer, frame=0;
-    let heading=0,pitch=-.11, zoom=1, chosen=null,previousPinch=0;
+    const listeners=[];
+    let ended=false,scene,camera,renderer,finish,animateWorld,observer,frame=0,view=opening;
+    let distance=0,velocity=0,goal=0,key=0,pressedAt=0,pressOrigin=0,gait=0,lastWalkFrame=null;
+    let previousWalkCode='',distanceReported=Infinity;
+    function publishWalk(force=false){
+      const moving=key!==0&&Math.abs(goal-distance)>.001||Math.abs(velocity)>.003||Math.abs(goal-distance)>.002;
+      const direction=moving?Math.sign(Math.abs(velocity)>.003?velocity:goal-distance):0;
+      const canForward=distance<pathMax-.004,canBackward=distance>pathMin+.004;
+      const code=[moving,direction,canForward,canBackward].join('/');
+      if(force||previousWalkCode!==code||Math.abs(distance-distanceReported)>.16){
+        options.onWalkState?.({moving,direction,canForward,canBackward,position:distance});
+        previousWalkCode=code;distanceReported=distance;
+      }
+    }
+    function stopImmediately(){key=0;velocity=0;goal=distance;lastWalkFrame=null;publishWalk(true);}
+    function setWalkDirection(value){
+      const dir=Math.sign(value);
+      if(!Number.isFinite(dir)||dir===key)return;
+      if(dir){
+        key=dir;pressOrigin=distance;pressedAt=performance.now();goal=dir>0?pathMax:pathMin;
+      }else{
+        const tap=performance.now()-pressedAt<245;
+        goal=clamp(tap?pressOrigin+key*stride:distance+velocity*Math.abs(velocity)/(2*6.8),pathMin,pathMax);
+        key=0;
+      }
+      publishWalk(true);
+    }
+    function stepWalk(now){
+      const dt=lastWalkFrame===null?0:Math.min(.35,Math.max(0,(now-lastWalkFrame)*.001));lastWalkFrame=now;
+      const slices=Math.ceil(dt/(1/60));
+      for(let i=0;i<slices;i++)advanceStep(dt/slices);
+      publishWalk();
+    }
+    function advanceStep(dt){
+      const remaining=goal-distance;
+      if(!dt)return;
+      if(Math.abs(remaining)<.0006&&Math.abs(velocity)<.015){velocity=0;distance=goal;return;}
+      const direction=Math.sign(remaining);
+      const speed=direction>0?1.11:.84;
+      const target=direction*Math.min(speed,Math.sqrt(2*6.8*Math.abs(remaining)));
+      const acceleration=velocity*target<0||Math.abs(target)<Math.abs(velocity)?6.8:4.0;
+      const next=velocity+clamp(target-velocity,-acceleration*dt,acceleration*dt);
+      const increment=(next+velocity)*.5*dt;
+      const old=distance;
+      if(increment*remaining>=0&&Math.abs(increment)>=Math.abs(remaining)){distance=goal;velocity=0;}
+      else{distance=clamp(distance+increment,pathMin,pathMax);velocity=next;}
+      gait+=Math.abs(distance-old)*Math.PI/stride;
+    }
+    function resetPosition(){distance=0;gait=0;stopImmediately();}
     const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
     let playing=!motionPreference.matches, previousMotionFrame=null;
     function setMotionPlaying(value){
       playing=Boolean(value);previousMotionFrame=null;options.onMotionChange?.(playing);
     }
     const motionChanged=()=>setMotionPlaying(!motionPreference.matches);
-    const visibilityChanged=()=>{previousMotionFrame=null;};
+    const visibilityChanged=()=>{previousMotionFrame=null;if(document.hidden)stopImmediately();};
+    window.addEventListener('blur',stopImmediately);listeners.push(()=>window.removeEventListener('blur',stopImmediately));
     motionPreference.addEventListener('change',motionChanged);
     document.addEventListener('visibilitychange',visibilityChanged);
     listeners.push(()=>motionPreference.removeEventListener('change',motionChanged),
       ()=>document.removeEventListener('visibilitychange',visibilityChanged));
     options.onMotionChange?.(playing);
-    function event(name, fn, opts) { canvas.addEventListener(name,fn,opts);listeners.push(()=>canvas.removeEventListener(name,fn,opts)); }
-    function changeZoom(value) {zoom=clamp(value,.75,5);options.onZoom?.(Number(zoom.toFixed(2)));}
-    function aim(id){
-      if (!shots[id]) return;
-      const [x,y,z]=shots[id];
-      heading=Math.atan2(x,4-z); pitch=Math.atan2(y-2.6,Math.hypot(x,4-z));
-      chosen=id; changeZoom(({grass:3.15,fish:2.15,birds:2.1,cloud:1.65,road:2.5,lake:1.13})[id]);options.onLook?.(id);
+    function applyView(){
+      const amount=motionPreference.matches?0:Math.min(1,Math.abs(velocity)/.84);
+      const sway=.027*Math.sin(gait)*amount,heel=.027*(.5-.5*Math.cos(2*gait))*amount;
+      const x=startX+distance*forwardX+sway*Math.cos(azimuth),z=startZ+distance*forwardZ+sway*Math.sin(azimuth);
+      camera.position.set(x,groundAt(x,z)+1.64+heel,z);
+      camera.rotation.set(view.pitch,-azimuth,0,'YXZ');
+      camera.fov=view.fov;camera.updateProjectionMatrix();
     }
-    let oldTouch=canvas.style.touchAction;
-    canvas.style.touchAction='none';
-    const span=()=>{let [a,b]=pointers.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;};
-    event('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);previousPinch=span();});
-    event('pointermove',e=>{
-      const p=pointers.get(e.pointerId);if(!p)return;
-      let dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
-      if(pointers.size===2){const dist=span();if(previousPinch>0)changeZoom(zoom*dist/previousPinch);previousPinch=dist;}
-      else if(pointers.size===1){heading-=dx*.004/zoom;pitch=clamp(pitch+dy*.004/zoom,-1.46,1.28);if(dx||dy){
-        let best=chosen,score=-Infinity;
-        for(const [id,[x,y,z]] of Object.entries(shots)){
-          const yaw=Math.atan2(x,4-z),p=Math.atan2(y-2.6,Math.hypot(x,4-z));
-          const dot=Math.sin(pitch)*Math.sin(p)+Math.cos(pitch)*Math.cos(p)*Math.cos(heading-yaw)+(id===chosen ? .012 : 0);
-          if(dot>score){best=id;score=dot;}
-        }
-        if(best!==chosen){chosen=best;options.onLook?.(best);}
-      }}
-    });
-    for(const e of ['pointerup','pointercancel','lostpointercapture'])event(e,v=>{pointers.delete(v.pointerId);previousPinch=span();});
-    event('wheel',e=>{e.preventDefault();changeZoom(zoom*Math.exp(-e.deltaY*.0015));},{passive:false});
+    function aim(id){
+      if(!Object.hasOwn(shots,id))return;
+      view=shots[id];options.onLook?.(id);
+    }
+    // A deliberate pinch selects one named view. It never changes the lens continuously.
+    const previousTouchAction=canvas.style.touchAction;
+    canvas.style.touchAction='pan-y';
+    let pinchStart=0,pinchUsed=false;
+    function fingerSpan(touches){return Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);}
+    function pinch(event){
+      const contacts=event.touches;
+      if(contacts.length===0){pinchStart=0;pinchUsed=false;return;}
+      if(contacts.length!==2){if(pinchStart)pinchUsed=true;return;}
+      if(event.cancelable)event.preventDefault();
+      if(pinchUsed)return;
+      const span=fingerSpan(contacts);
+      if(!pinchStart){pinchStart=span;return;}
+      const ratio=span/pinchStart;
+      if(Math.abs(span-pinchStart)>=14&&(ratio>1.17||ratio<.85)){
+        pinchUsed=true;aim(ratio>1?'near':'far');
+      }
+    }
+    for(const name of ['touchstart','touchmove','touchend','touchcancel']){
+      canvas.addEventListener(name,pinch,{passive:false});
+      listeners.push(()=>canvas.removeEventListener(name,pinch));
+    }
+    listeners.push(()=>{canvas.style.touchAction=previousTouchAction;});
     const api={
-      setMotionPlaying,
+      setMotionPlaying,setWalkDirection,resetPosition,stopWalking:stopImmediately,
       lookAt:aim,
       snapshot(){
         if(!renderer||!scene||!camera||ended)return null;
         try{
-          camera.rotation.set(pitch,-heading,0,'YXZ');
-          camera.fov=2*Math.atan(Math.tan(61*Math.PI/360)/zoom)*180/Math.PI;
-          camera.updateProjectionMatrix();finish.render();
+          applyView();finish.render();
           const thumb=document.createElement('canvas');thumb.width=208;thumb.height=Math.max(1,Math.round(208/camera.aspect));
           thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height);
           return thumb.toDataURL('image/jpeg',.83);
         }catch{return null;}
       },
-      zoomBy(factor){if(factor>0&&Number.isFinite(factor))changeZoom(zoom*factor);},
-      reset(){heading=0;pitch=-.11;chosen=null;changeZoom(1);options.onLook?.(null);},
-      dispose(){ended=true;cancelAnimationFrame(frame);observer?.disconnect();listeners.forEach(f=>f());canvas.style.touchAction=oldTouch;
+      reset(){view=opening;options.onLook?.(null);},
+      dispose(){ended=true;cancelAnimationFrame(frame);observer?.disconnect();listeners.forEach(f=>f());
         const geometries=new Set(),materials=new Set(),textures=new Set();
         scene?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){materials.add(m);if(m.map)textures.add(m.map);}});
         geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());finish?.dispose();renderer?.dispose();}
@@ -80,8 +147,8 @@
       renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
       renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
       scene=new T.Scene();camera=new T.PerspectiveCamera(61,1,.08,200);
-      camera.position.set(0,2.6,4);camera.rotation.order='YXZ';
-      const surface=build(T,scene),life=addWildlife(T,scene),meadow=addMeadow(T,scene);animateWorld=t=>{surface(t);life(t);meadow(t);};finish=createOilFinish(T,renderer,scene,camera);
+      camera.rotation.order='YXZ';applyView();publishWalk(true);
+      let vistaLoaded=false;const surface=build(T,scene,()=>{vistaLoaded=true;}),life=addWildlife(T,scene),meadow=addMeadow(T,scene);animateWorld=t=>{surface(t,distance);life(t,distance);meadow(t);};finish=createOilFinish(T,renderer,scene,camera);
       function size(){let w=canvas.clientWidth||640,h=canvas.clientHeight||480;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
       observer=new ResizeObserver(size);observer.observe(canvas);size();
       let ready=false,last=-100,worldTime=0;
@@ -92,16 +159,16 @@
           if(previousMotionFrame!==null)worldTime+=(now-previousMotionFrame)*.001;
           previousMotionFrame=now;
         }else previousMotionFrame=null;
+        if(!document.hidden)stepWalk(now);
         last=now;
-        camera.rotation.set(pitch,-heading,0,'YXZ');
-        camera.fov=2*Math.atan(Math.tan(61*Math.PI/360)/zoom)*180/Math.PI;camera.updateProjectionMatrix();
+        applyView();
         animateWorld(worldTime);finish.render();
-        if(!ready){ready=true;options.onReady?.();}
+        if(!ready&&vistaLoaded){ready=true;options.onReady?.();}
       }draw(0);
     }).catch(error=>{if(!ended)options.onError?.(error);});
     return api;
   }
-  function build(T,scene){
+  function build(T,scene,onVista){
     let key=87321;const rnd=()=>((key=(Math.imul(key,1664525)+1013904223)>>>0)/4294967296);
     const between=(a,b)=>a+(b-a)*rnd(), pick=a=>a[Math.floor(rnd()*a.length)];
     const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -134,7 +201,7 @@
     const skyTexture=new T.CanvasTexture(skyCanvas);skyTexture.colorSpace=T.SRGBColorSpace;
     const dome=mesh(new T.SphereGeometry(148,64,36),new T.MeshBasicMaterial({map:skyTexture,side:T.BackSide,fog:false}));
     dome.rotation.y=1.25;dome.position.copy(V(0,2.6,4));
-    const waterClock={value:0};
+    const waterClock={value:0},walkDistance={value:0};
     // The base panorama remains visible beyond the bounds of the shore painting,
     // notably when students tilt up and zoom into a cloud.
     dome.material.onBeforeCompile=shader=>{
@@ -169,10 +236,14 @@
           const a=i/N*Math.PI*2,crest=3.4+(2-layer*.35)*(1+Math.sin(a*7+layer*.8))+2*Math.cos(a*11+layer)+Math.abs(Math.sin(a*19+.6))*1.95+(2-layer)*2.3;
           const relief=Math.sin(a*33+u*4.5)*.7+Math.cos(a*54-u*4)*.42;
           const r=rad-14*(1-u)+Math.sin(a*17+u*2)*(1-u)*2.4;
-          row.push([Math.sin(a)*r,-.68+crest*Math.pow(u,.82)+relief*Math.sin(Math.PI*u),Math.cos(a)*r]);}
+          row.push([Math.sin(a)*r,-.68+.59*crest*Math.pow(u,.82)+.63*relief*Math.sin(Math.PI*u),Math.cos(a)*r]);}
         rings.push(row);}
       for(let band=0;band<6;band++)strip(rings[band].map((p,i)=>[p,rings[band+1][i]]),mtn[layer],.17);
     }
+    const farBank=paint(['#c9bcaf','#c7bbb4','#c9c3bd','#a9acae']);
+    const paleBank=[];for(let i=0;i<=180;i++){const a=i*Math.PI/90,r=55+.42*Math.sin(a*9);
+      paleBank.push([[Math.sin(a)*r,-.4,Math.cos(a)*r],[Math.sin(a)*(r+2),1.07+.16*Math.cos(a*12),Math.cos(a)*(r+2)]]);}
+    strip(paleBank,farBank,.12);
     const road=paint(['#9ea4a8','#c2c4be','#acb0ae','#afb3b1']);
     const hillside=paint(['#88735f','#927e69','#aa9075','#846c5b']);
     new T.TextureLoader().load(rockURL,texture=>{
@@ -193,10 +264,10 @@
     const water=paint(['#236b91','#3385a6','#65a9b4','#23759a','#8fbdb7','#4085a7'],24);
     water.transparent=true;water.depthWrite=false;
     water.onBeforeCompile=shader=>{
-      shader.uniforms.waterClock=waterClock;
+      shader.uniforms.waterClock=waterClock;shader.uniforms.walkDistance=walkDistance;
       shader.vertexShader='varying vec3 lakeWorld;\n'+shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nlakeWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
-      shader.fragmentShader='varying vec3 lakeWorld;uniform float waterClock;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-        vec2 p=lakeWorld.xz;float shallow=1.-smoothstep(2.7,6.6,length((p-vec2(1.15,-.3))*vec2(.85,1.)));
+      shader.fragmentShader='varying vec3 lakeWorld;uniform float waterClock;uniform float walkDistance;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+        vec2 p=lakeWorld.xz;float shallow=(1.-smoothstep(1.35,3.65,length((p-vec2(.65,1.18))*vec2(.9,1.))))*smoothstep(1.3,4.45,walkDistance);
         float ripple=sin(p.y*13.+p.x*2.4+2.0*sin(p.x*3.7+p.y*3.1)+1.35*cos(p.x*2.47-p.y*1.43-waterClock*.31)+waterClock*.82);
         float crest=smoothstep(.92,.998,ripple)*(.04+.96*smoothstep(.05,.9,sin(p.x*5.4+p.y*1.3-waterClock*.65)));
         float small=smoothstep(.85,.995,sin(p.y*51.+p.x*8.5+sin(p.x*7.-waterClock*.2)));
@@ -207,19 +278,27 @@
     const lake=mesh(new T.PlaneGeometry(240,240),water);lake.rotation.x=-Math.PI/2;lake.position.y=-.03;
     const floorMat=paint(['#53695b','#726f54','#769289','#af9d73']);
     const bottom=new T.TextureLoader().load(bedURL,tex=>{tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;tex.repeat.set(3.2,4.9);floorMat.map.dispose();floorMat.map=tex;floorMat.color.set('#b6ccbe');floorMat.needsUpdate=true;});
-    const floor=mesh(new T.PlaneGeometry(22,22),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(1,-1.14,0);
-    const shore=z=>-2.6+.48*z+.48*Math.sin(z*.53);
+    const floor=mesh(new T.PlaneGeometry(22,22),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(.65,-1.14,1.18);
+    const shore=bankAt;
     const grassMat=paint(['#8c9a51','#96a05c','#728649','#acac67','#778e52','#bcc183']);
     const earthMat=paint(['#bcaa74','#aaa07a','#d4c093','#ab9e75']);
     const land=[],beach=[];for(let z=-30;z<=42;z+=.5){const edge=shore(z);land.push([[-47,.25,z],[edge-.42,.18,z]]);beach.push([[edge-.42,.18,z],[edge+.25,-.43,z]]);}
     strip(land,grassMat,.52);strip(beach,earthMat,.55);
     // A painting registered to the original viewpoint supplies brushwork to the
     // visible terrain. Ray-to-image projection is independent of the live camera.
-    const paintingCamera=new T.PerspectiveCamera(61,1400/760,.08,200);
-    paintingCamera.position.set(0,2.6,4);paintingCamera.rotation.set(-.11,0,0,'YXZ');paintingCamera.updateMatrixWorld(true);
+    const paintingCamera=new T.PerspectiveCamera(opening.fov,432/217,.08,200);
+    paintingCamera.position.set(startX,groundAt(startX,startZ)+1.64,startZ);paintingCamera.rotation.set(opening.pitch,-azimuth,0,'YXZ');paintingCamera.updateMatrixWorld(true);
     const paintProjection=new T.Matrix4().multiplyMatrices(paintingCamera.projectionMatrix,paintingCamera.matrixWorldInverse);
-    const targets=[...mtn.map(m=>[m,.95]),[road,.92],[hillside,.95],[grassMat,.85],[earthMat,.95],[water,.84],[floorMat,.82],[dome.material,.72]];
+    const targets=[...mtn.map(m=>[m,.999]),[farBank,.999],[road,.90],[hillside,.999],[grassMat,.87],[earthMat,.94],[water,.88],[dome.material,.999]];
     new T.TextureLoader().load(shoreURL,painting=>{
+      // The moving eye can see the near bank outside the reference painting.
+      // Use an oil-painted grass detail as the ground colour beneath the real stems.
+      const grassTile=document.createElement('canvas');grassTile.width=grassTile.height=256;
+      const img=painting.image,brush=grassTile.getContext('2d');
+      brush.drawImage(img,img.width*.13,img.height*.66,img.width*.27,img.height*.12,0,0,256,256);
+      const grassTexture=new T.CanvasTexture(grassTile);grassTexture.colorSpace=T.SRGBColorSpace;
+      grassTexture.wrapS=grassTexture.wrapT=T.MirroredRepeatWrapping;grassTexture.repeat.set(2.55,2.75);
+      grassMat.map.dispose();grassMat.map=grassTexture;
       painting.colorSpace=T.SRGBColorSpace;painting.anisotropy=4;
       for(const [material,strength] of targets){
         const original=material.onBeforeCompile.bind(material),isWater=material===water,isSky=material===dome.material;
@@ -231,11 +310,11 @@
           const mixPaint=`
             vec2 puv=platePosition.xy/max(0.001,platePosition.w)*.5+.5;
             vec2 inset=min(puv,1.-puv);
-            float inside=smoothstep(.003,.075,min(inset.x,inset.y))*step(.001,platePosition.w);
+            float inside=smoothstep(-.27,-.07,inset.x)*smoothstep(-.12,-.018,inset.y)*step(.001,platePosition.w);
             vec2 paintUv=puv;
             ${isSky?`
-              vec3 ray=normalize(plateWorld-vec3(0.,2.6,4.));
-              float air=smoothstep(.13,.29,ray.y);
+              vec3 ray=normalize(plateWorld-vec3(-8.45,1.83,5.70));
+              float air=smoothstep(.09,.22,ray.y);
               // Backtrace a constant easterly angular drift. SphereGeometry's
               // increasing texture longitude is a positive rotation about Y.
               // A direction (w=0) projects without moving the reference camera.
@@ -245,7 +324,7 @@
               vec4 sourceClip=paintProjection*vec4(sourceRay,0.);
               paintUv=.5+.5*sourceClip.xy/max(.001,sourceClip.w);
               vec2 skyInset=min(paintUv,1.-paintUv);
-              inside=step(.001,sourceClip.w)*smoothstep(.003,.075,min(skyInset.x,skyInset.y));
+              inside=step(.001,sourceClip.w)*smoothstep(-.27,-.07,skyInset.x)*smoothstep(.012,.17+.035*sin(paintUv.x*11.3),skyInset.y);
             `:''}
             ${isWater?`
               vec2 wp=plateWorld.xz;
@@ -257,9 +336,10 @@
               float distFade=1.-smoothstep(23.,70.,reach);
               paintUv+=vec2(flow*.0018+crossWave*.0007,flow*.0027+crossWave*.0012)*distFade;
             `:''}
+            paintUv.x=1.-abs(mod(paintUv.x,2.)-1.);
             vec3 pigment=texture2D(terrainPlate,clamp(paintUv,0.,1.)).rgb;
             float weight=inside*${strength.toFixed(2)};
-            ${isWater?'weight*=smoothstep(5.7,11.8,length((plateWorld.xz-vec2(1.15,-.3))*vec2(.85,1.)));':''}
+            ${isWater?'weight*=1.-smoothstep(1.3,4.45,walkDistance)*(1.-smoothstep(1.35,3.65,length((plateWorld.xz-vec2(.65,1.18))*vec2(.9,1.))));':''}
             outgoingLight=mix(outgoingLight,pigment,weight);
             ${isWater?`
               // Scatter short warm/cool reflection strokes *after* the static
@@ -268,7 +348,7 @@
                                       1.6*sin(wp.x*.34+wp.y*.18));
               float shortCrest=smoothstep(.53,.99,.65*flow+.35*crossWave);
               float stroke=shortCrest*(.24+.76*smoothstep(.26,.87,packet));
-              float depthMask=smoothstep(4.5,10.,length((wp-vec2(1.15,-.3))*vec2(.85,1.)));
+              float depthMask=smoothstep(4.5,10.,length((wp-vec2(.65,1.18))*vec2(.85,1.)));
               float broad=(.55*flow+.45*crossWave)*.065;
               outgoingLight*=1.+distFade*depthMask*broad;
               outgoingLight+=vec3(.068,.10,.102)*stroke*distFade*depthMask;
@@ -276,10 +356,13 @@
           `;
           shader.fragmentShader=(isSky?'uniform mat4 paintProjection;\n':'')+(isSky||isWater?'uniform float surfaceTime;\n':'')+'uniform sampler2D terrainPlate;varying vec4 platePosition;varying vec3 plateWorld;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',mixPaint+'\n#include <opaque_fragment>');
         };
+        const compilePaint=material.onBeforeCompile;
+        material.onBeforeCompile=(shader,renderer)=>{compilePaint(shader,renderer);shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>','vec3 registeredPaint=gl_FragColor.rgb;\n#include <fog_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,registeredPaint,weight);');};
         material.customProgramCacheKey=()=> 'qinghai-painted-'+(isWater?'water':isSky?'sky':'land')+'-'+strength;
         material.needsUpdate=true;
       }
-    });
+      import(ridgeURL).then(({mountRidge})=>mountRidge(T,scene,paintingCamera)).then(onVista,onVista);
+    },undefined,onVista);
     const batches=new Map(),dummy=new T.Object3D();
     function dab(geom,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
       if(!batches.has(mat))batches.set(mat,new Map());const byMesh=batches.get(mat);
@@ -287,12 +370,24 @@
       dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();byMesh.get(geom).push(dummy.matrix.clone());
     }
     const pebbleM=['#6c776d','#788475','#918878','#707b71','#918673'].map(matte);
-    for(let i=0;i<82;i++){let x=between(-2,7),z=between(-5,4);if(x>shore(z)+.25){const size=between(.028,.073);dab(rugged,pick(pebbleM),x,-1.12,z,size*1.4,size*.62,size,between(0,.4),between(0,6),between(0,.3));}}
+    for(let i=0;i<82;i++){let x=between(-2,5),z=between(-2,4);if(x>shore(z)+.25){const size=between(.028,.073);dab(rugged,pick(pebbleM),x,-1.12,z,size*1.4,size*.62,size,between(0,.4),between(0,6),between(0,.3));}}
     for(const [mat,items] of batches){for(const [geo,matrices] of items){let inst=new T.InstancedMesh(geo,mat,matrices.length);matrices.forEach((m,i)=>inst.setMatrixAt(i,m));inst.computeBoundingSphere();scene.add(inst);}}
-    return t=>{waterClock.value=t;};
+    return (t,walk)=>{waterClock.value=t;walkDistance.value=walk;};
   }
   window.QinghaiScene={mount};
 })();
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

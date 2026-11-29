@@ -5,7 +5,7 @@ export function addMeadow(T, scene) {
   const range = (a,b) => a+(b-a)*rand();
   const pick = values => values[Math.floor(rand()*values.length)];
   const tau = Math.PI*2;
-  const shore = z => -2.6+.48*z+.48*Math.sin(z*.53);
+  const shore=z=>-2.6+.48*z+.06*Math.sin(z*.36);
   const pos=[],rgb=[],indices=[],drops=[],windData=[];
   const windTime={value:0};
   let rootX=0,rootY=0,rootZ=0,flex=0;
@@ -117,17 +117,19 @@ export function addMeadow(T, scene) {
     }
     return y;
   }
-  for(let i=0;i<760;i++){
-    const near=i<310,z=near?range(-4.4,4):range(-27,18);
-    const x=near?range(-8,-2.8):shore(z)-range(.9,15);
-    if(x>shore(z)-.88)continue;
-    const scale=range(.62,1.24),y=tuft(x,z,scale,near);
-    const patch=Math.sin(x*1.8+z*.8)+Math.cos(z*1.4);
-    if(rand()<(patch>.55?.40:.055))mustard(x,y,z,range(.32,.76));
+  const bearing=Math.atan2(1,.48),fx=Math.sin(bearing),fz=-Math.cos(bearing);
+  function location(forward,across){
+    return {x:-8.45+fx*forward-fz*across,z:5.7+fz*forward+fx*across};
   }
-  for(let i=0;i<15;i++){
-    const x=-5+range(-.55,.55),z=range(-.5,.45),y=tuft(x,z,1.13,true);
-    if(i%3===0)mustard(x,y,z,range(.44,.60));
+  // Short green blades occupy the open middle meadow. Rapeseed follows a
+  // parallel band closer to the walker, leaving the lake uninterrupted.
+  for(let i=0;i<1750;i++){
+    const forward=range(-3.7,7.4),across=range(-13,13),{x,z}=location(forward,across);
+    if(x>shore(z)-.5)continue;
+    tuft(x,z,range(.24,.49),Math.abs(across)<3.5);
+    if(forward<3.6+.15*Math.sin(across*.43)&&forward>-.75&&rand()<.44){
+      mustard(x,.182+.07*(shore(z)-.42-x)/(shore(z)-.42+47),z,range(.21,.33));
+    }
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
@@ -154,11 +156,10 @@ export function addMeadow(T, scene) {
   const painted=breeze(new T.MeshBasicMaterial({map:flowers,alphaTest:.3,side:T.DoubleSide}));
   painted.defines={PAINTED_FLOWERS:1};
   const patches=[];
-  for(let i=0;i<310;i++){
-    const z=range(-15,7), x=shore(z)-range(1.2,11.5), distance=Math.hypot(x,4-z);
-    if(distance<6.3 || Math.sin(x*.85-z*.29)+Math.cos(z*.84+x*.21)<-.55)continue;
-    const height=range(.40,.82);
-    patches.push({x,z,height,width:height*range(1.12,1.66)});
+  for(let i=0;i<830;i++){
+    const across=range(-17,17),forward=range(-1.75,3.60+.13*Math.sin(across*.58));
+    const {x,z}=location(forward,across),height=range(.19,.32);
+    patches.push({x,z,height,width:height*range(1.12,1.72)});
   }
   const patchWind=patches.flatMap(p=>[p.x*.85+p.z*.34,p.height,.14]);
   patchGeometry.setAttribute('plantWind',new T.InstancedBufferAttribute(new Float32Array(patchWind),3));
@@ -166,7 +167,7 @@ export function addMeadow(T, scene) {
   patches.forEach(({x,z,height,width},i)=>{
     const ground=.182+.07*(shore(z)-.42-x)/(shore(z)-.42+47);
     o.position.set(x,ground+height*.47,z);
-    o.rotation.set(0,Math.atan2(-x,4-z)+range(-.29,.29),range(-.075,.075));
+    o.rotation.set(0,Math.atan2(-8.45-x,5.70-z)+range(-.29,.29),range(-.075,.075));
     o.scale.set(width,height,width);o.updateMatrix();
     flowerBed.setMatrixAt(i,o.matrix);
     flowerBed.setColorAt(i,new T.Color().setRGB(range(.80,.98),range(.82,.98),range(.76,.92)));
@@ -174,5 +175,8 @@ export function addMeadow(T, scene) {
   scene.add(flowerBed);
   return t=>{windTime.value=t;};
 }
+
+
+
 
 

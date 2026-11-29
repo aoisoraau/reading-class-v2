@@ -3,7 +3,7 @@
   const engine = new URL('vendor/three.module.js', document.currentScript.src).href;
   const subjectURL=new URL('subject-picker.js?v=shore3',document.currentScript.src).href;
   const animalPickerURL=new URL('wildlife-picking.js?v=subject1',document.currentScript.src).href;
-  const meadowURL=new URL("meadow.js?v=pan-field2",document.currentScript.src).href;
+  const meadowURL=new URL("meadow.js?v=shore-field3",document.currentScript.src).href;
   const wildlifeURL=new URL("wildlife.js?v=shore-birds2",document.currentScript.src).href;
   const finishURL=new URL("oil-finish.js",document.currentScript.src).href;
   const shoreURL=new URL("meadow-vista.jpg",document.currentScript.src).href;
@@ -16,12 +16,19 @@
   const startX=-8.45,startZ=5.70,azimuth=Math.atan2(1,.48);
   const forwardX=Math.sin(azimuth),forwardZ=-Math.cos(azimuth);
   const pathMin=-2.60,pathMax=4.55,stride=.65;
-  const bankAt=z=>-2.6+.48*z+.06*Math.sin(z*.36);
+  // Coordinates follow the walking route, with the other axis along the bank.
+  const landAxis=(x,z)=>({f:(x-startX)*forwardX+(z-startZ)*forwardZ,a:(z-startZ)*forwardX-(x-startX)*forwardZ});
+  const landPoint=(f,a,h)=>[startX+forwardX*f-forwardZ*a,h,startZ+forwardZ*f+forwardX*a];
+  function shoreForward(a){
+    const side=Math.max(0,Math.abs(a)-5.5);
+    const bend=side*side/(side+7);
+    const blend=Math.min(1,side/9);
+    return 7.74+.054*Math.sin((2.35+forwardX*a)*.36)-.82*bend
+      +blend*blend*(3-2*blend)*(.96*Math.sin(.35*a)+.48*Math.cos(.73*a)+.18*Math.sin(1.37*a));
+  }
   function groundAt(x,z){
-    // The mesh uses half-metre strips. Interpolate the bank edge exactly as drawn.
-    const za=Math.floor(z*2)/2,zb=za+.5;
-    const left=bankAt(za),right=bankAt(zb),edge=left+(right-left)*(z-za)*2-.42;
-    return .18+.07*(edge-x)/(edge+47);
+    const {f,a}=landAxis(x,z);
+    return .18+.00135*(shoreForward(a)-.42-f);
   }
   const opening={pitch:-.152,fov:46,yaw:0};
   const shots=Object.freeze({
@@ -142,7 +149,7 @@
       renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
       scene=new T.Scene();camera=new T.PerspectiveCamera(61,1,.08,200);
       camera.rotation.order='YXZ';applyView();publishWalk(true);
-      let vistaLoaded=false;const surface=build(T,scene,()=>{vistaLoaded=true;}),life=addWildlife(T,scene),meadow=addMeadow(T,scene);animateWorld=t=>{surface(t,distance);life(t,distance);meadow(t);};finish=createOilFinish(T,renderer,scene,camera);
+      let vistaLoaded=false;const surface=build(T,scene,()=>{vistaLoaded=true;}),life=addWildlife(T,scene),meadow=addMeadow(T,scene,{shoreForward});animateWorld=t=>{surface(t,distance);life(t,distance);meadow(t);};finish=createOilFinish(T,renderer,scene,camera);
       pickSubject=subjectModule.makeSubjectPicker(T,scene);samplePaint=subjectModule.samplePaint;
       function size(){let w=canvas.clientWidth||640,h=canvas.clientHeight||480;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
       observer=new ResizeObserver(size);observer.observe(canvas);size();
@@ -240,11 +247,12 @@
     const water=paint(['#236b91','#3385a6','#65a9b4','#23759a','#8fbdb7','#4085a7'],24);
     // Optical depth follows the connected bank, including the coves on either side.
     const clearStrip=`float shoreDepth(vec2 p){
-      float z=p.y,t=smoothstep(2.8,11.8,abs(z-3.4));
-      float cove=2.65+1.65*sin(z*.265+.32)+1.1*cos(z*.137-.75)
-        +.47*sin(z*.67)+.21*sin(z*1.36+.7)+.10*cos(z*2.09);
-      float edge=-2.6+.48*z+.06*sin(z*.36)+t*cove;
-      return max(0.,(p.x-edge)*.902);
+      vec2 d=p-vec2(-8.45,5.70);
+      float f=dot(d,vec2(.901523,-.432731)),a=dot(d,vec2(.432731,.901523));
+      float side=max(0.,abs(a)-5.5),bend=side*side/(side+7.);
+      float edge=7.74+.054*sin((2.35+.901523*a)*.36)-.82*bend+
+        smoothstep(0.,9.,side)*(.96*sin(.35*a)+.48*cos(.73*a)+.18*sin(1.37*a));
+      return max(0.,f-edge);
     }
     float transmission(vec2 p){
       float depth=shoreDepth(p);
@@ -269,23 +277,17 @@
     const floorMat=paint(['#6c8885','#829389','#92ada4','#b7b599']);
     const bottom=new T.TextureLoader().load(bedURL,tex=>{tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;tex.repeat.set(35.,53.5);floorMat.map.dispose();floorMat.map=tex;floorMat.color.set('#99bfcd');floorMat.needsUpdate=true;});
     const floor=mesh(new T.PlaneGeometry(240,240),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(.65,-1.14,1.18);
-    const shore=z=>{
-      const zone=clamp((Math.abs(z-3.4)-2.8)/9,0,1);
-      const blend=zone*zone*(3-2*zone);
-      // Alternating coves and low grassy points along the side reaches.
-      // The original bank is retained beneath the walk and the near wildlife.
-      const points=2.65+1.65*Math.sin(z*.265+.32)+1.1*Math.cos(z*.137-.75)
-        +.47*Math.sin(z*.67)+.21*Math.sin(z*1.36+.7)+.10*Math.cos(z*2.09);
-      return bankAt(z)+blend*points;
-    };
     const grassMat=paint(['#8c9a51','#96a05c','#728649','#acac67','#778e52','#bcc183']);
     const earthMat=paint(['#bcaa74','#aaa07a','#d4c093','#ab9e75']);
-    const land=[],beach=[];for(let z=-135;z<=135;z+=.30){
-      const edge=shore(z),side=clamp((Math.abs(z-3.4)-3)/8,0,1);
-      const margin=.42+side*(.16+.11*Math.sin(z*.92));
-      const lip=.18+side*(.035*Math.sin(z*.65)+.018*Math.cos(z*1.78));
-      land.push([[-160,.25,z],[edge-margin,lip,z]]);
-      beach.push([[edge-margin,lip,z],[edge+.25+side*.21*Math.cos(z*.46),-.43,z]]);
+    const land=[],beach=[];
+    for(let i=-780;i<=780;i++){
+      const a=i*.25,edge=shoreForward(a);
+      const side=1-Math.exp(-Math.max(0,Math.abs(a)-4)*.12);
+      const lip=.18+side*(.035*Math.sin(a*.65)+.018*Math.cos(a*1.78));
+      const margin=.42+side*(.29+.14*Math.sin(a*.57));
+      const top=landPoint(edge-margin,a,lip);
+      land.push([landPoint(-205,a,lip+.00135*(edge-margin+205)),top]);
+      beach.push([top,landPoint(edge+.38+side*.17*Math.cos(a*.46),a,-.43)]);
     }
     strip(land,grassMat,.52).userData.lakeSubject='meadow';strip(beach,earthMat,.55).userData.lakeSubject='meadow';
     // A painting registered to the original viewpoint supplies brushwork to the
@@ -368,9 +370,29 @@
               pigment=mix(strokeA,strokeB,.35);
               inside=1.;
             `:''}
-            // Outside the painted foreground, retain the real tiled grass/soil.
-            // Fade before the last pigment row can stretch across the ground.
-            ${material===grassMat||material===earthMat?'inside*=smoothstep(.012,.11+.018*sin(8.9*paintUv.x),paintUv.y)*(1.-smoothstep(.38,.70,abs(turn)))*(1.-smoothstep(24.,45.,length(radial)));':''}
+            ${material===grassMat?`
+              float f=dot(radial,vec2(.901523,-.432731)),a=dot(radial,vec2(.432731,.901523));
+              float wing=smoothstep(3.5,8.,abs(a)),k=max(0.,abs(a)-5.5);
+              float rim=7.74+.054*sin((2.35+.901523*a)*.36)-.82*k*k/(k+7.)
+                +smoothstep(0.,9.,k)*(.96*sin(.35*a)+.48*cos(.73*a)+.18*sin(1.37*a));
+              float flowerEnd=min(3.6+wing*(.48*sin(.43*a)+.26*sin(.83*a)),rim-2.10);
+              float belt=(1.-smoothstep(flowerEnd-1.,flowerEnd+.12,f))*smoothstep(-10.,-4.8,f);
+              vec2 groundUV=vec2(a*.13+f*.047,f*.19-a*.061);
+              groundUV+=vec2(.068*sin(.31*f+.29*a),.065*cos(.41*a-.17*f));
+              vec2 brushUV=1.-abs(mod(groundUV,2.)-1.);
+              vec3 grassOil=texture2D(terrainPlate,vec2(.18+.225*brushUV.x,.23+.158*brushUV.y)).rgb;
+              vec2 seedUV=1.-abs(mod(groundUV*1.81+vec2(.14,.33),2.)-1.);
+              vec3 seedOil=texture2D(terrainPlate,vec2(.12+.144*seedUV.x,.036+.12*seedUV.y)).rgb;
+              float seedCoverage=.47+.23*sin(a*.62+f*.51)+.19*cos(f*1.48-a*.35)+.085*sin(a*2.24+f*2.77);
+              vec3 landOil=mix(grassOil,seedOil,belt*(.16+.38*smoothstep(.10,.86,seedCoverage)));
+              float central=(1.-smoothstep(.27,.64,abs(turn)))*smoothstep(.012,.104,paintUv.y)
+                *(1.-smoothstep(.421,.456,paintUv.y))*(1.-smoothstep(14.,30.,length(radial)));
+              // A flower painted in the central source ends at the same
+              // ground contour as the rooted plants and surrounding meadow.
+              central*=mix(belt,1.,smoothstep(.178,.245,paintUv.y));
+              pigment=mix(landOil,pigment,central);inside=1.;
+            `:''}
+            ${material===earthMat?'inside=0.;':''}
             float weight=inside*${strength.toFixed(2)};
             ${isWater?'weight=mix(weight,.83,transmission(plateWorld.xz));':''}
             outgoingLight=mix(outgoingLight,pigment,weight);
@@ -403,7 +425,7 @@
       dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();byMesh.get(geom).push(dummy.matrix.clone());
     }
     const pebbleM=['#6c776d','#788475','#918878','#707b71','#918673'].map(matte);
-    for(let i=0;i<82;i++){let x=between(-2,5),z=between(-2,4);if(x>shore(z)+.25){const size=between(.028,.073);dab(rugged,pick(pebbleM),x,-1.12,z,size*1.4,size*.62,size,between(0,.4),between(0,6),between(0,.3));}}
+    for(let i=0;i<82;i++){let x=between(-2,5),z=between(-2,4);if(landAxis(x,z).f>shoreForward(landAxis(x,z).a)+.25){const size=between(.028,.073);dab(rugged,pick(pebbleM),x,-1.12,z,size*1.4,size*.62,size,between(0,.4),between(0,6),between(0,.3));}}
     for(const [mat,items] of batches){for(const [geo,matrices] of items){let inst=new T.InstancedMesh(geo,mat,matrices.length);matrices.forEach((m,i)=>inst.setMatrixAt(i,m));inst.computeBoundingSphere();scene.add(inst);}}
     return (t,walk)=>{waterClock.value=t;walkDistance.value=walk;};
   }

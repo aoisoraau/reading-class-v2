@@ -1,5 +1,5 @@
 // All botanical forms share a single indexed mesh. A second draw paints the dew.
-export function addMeadow(T, scene) {
+export function addMeadow(T, scene, {shoreForward=()=>7.75}={}) {
   let seed = 62753;
   const rand = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const range = (a,b) => a+(b-a)*rand();
@@ -7,9 +7,11 @@ export function addMeadow(T, scene) {
   const tau = Math.PI*2;
   const shore=z=>-2.6+.48*z+.06*Math.sin(z*.36);
   function ground(x,z){
-    const a=Math.floor(z*2)*.5,b=a+.5;
-    const edge=shore(a)+(shore(b)-shore(a))*(z-a)*2-.42;
-    return .18+.07*(edge-x)/(47+edge);
+    const f=(x+8.45)*fx+(z-5.7)*fz,a=(z-5.7)*fx-(x+8.45)*fz;
+    const side=1-Math.exp(-Math.max(0,Math.abs(a)-4)*.12);
+    const lip=.18+side*(.035*Math.sin(a*.65)+.018*Math.cos(a*1.78));
+    const margin=.42+side*(.29+.14*Math.sin(a*.57));
+    return lip+.00135*(shoreForward(a)-margin-f);
   }
   const pos=[],rgb=[],indices=[],drops=[],windData=[],brushData=[];
   const windTime={value:0};
@@ -140,7 +142,7 @@ export function addMeadow(T, scene) {
   // parallel band closer to the walker, leaving the lake uninterrupted.
   for(let i=0;i<1750;i++){
     const forward=range(-3.7,7.4),across=range(-13,13),{x,z}=location(forward,across);
-    if(x>shore(z)-.5)continue;
+    if(forward>shoreForward(across)-.54||x>shore(z)-.5)continue;
     tuft(x,z,range(.24,.49),Math.abs(across)<3.5);
     if(forward<3.6+.15*Math.sin(across*.43)&&forward>-.75&&rand()<.44){
       mustard(x,ground(x,z),z,range(.21,.33));
@@ -149,7 +151,9 @@ export function addMeadow(T, scene) {
   // A few mixed tufts soften the margin of the flower belt. Every flowering
   // stem shares a patch of living grass; the outward part stays mostly green.
   for(let i=0;i<52;i++){
-    const {x,z}=location(range(3.45,4.85),range(-12,12));
+    const forward=range(3.45,4.85),across=range(-12,12);
+    if(forward>shoreForward(across)-1.6)continue;
+    const {x,z}=location(forward,across);
     if(x>shore(z)-.72)continue;
     const y=tuft(x,z,range(.29,.43),true);
     if(i%3===0)mustard(x,y,z,range(.17,.25));
@@ -160,6 +164,17 @@ export function addMeadow(T, scene) {
     const forward=range(-4.15,3.52),across=range(-3.25,3.25),{x,z}=location(forward,across);
     const y=tuft(x,z,range(.34,.58),true);
     mustard(x,y,z,range(.32,.52));
+  }
+  // Mixed side growth continues beyond the old rectangular hand-modelled plot.
+  // Reserve a green strip before each cove, with an irregular inland flower margin.
+  function flowerLimit(across){
+    const k=Math.min(1,Math.max(0,(Math.abs(across)-3.5)/4.5)),s=k*k*(3-2*k);
+    return Math.min(3.6+s*(.48*Math.sin(.43*across)+.26*Math.sin(.83*across)),shoreForward(across)-2.10);
+  }
+  for(let i=0;i<300;i++){
+    const across=range(4,21)*(rand()<.5?-1:1),f=range(Math.min(-5.4,flowerLimit(across)-4),flowerLimit(across)+.48);
+    const {x,z}=location(f,across),y=tuft(x,z,range(.29,.51),false);
+    if(f<flowerLimit(across)&&rand()<.66)mustard(x,y,z,range(.26,.43));
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
@@ -199,7 +214,7 @@ export function addMeadow(T, scene) {
   // bow the panels to give the two ends of a flower clump different depths.
   const flowers = new T.TextureLoader().load(new URL('rapeseed-clumps.webp',import.meta.url).href);
   flowers.colorSpace = T.SRGBColorSpace;
-  const patchGeometry = new T.PlaneGeometry(1,1,6,4);
+  const patchGeometry = new T.PlaneGeometry(1,1,4,3);
   const patchVertices = patchGeometry.attributes.position;
   for(let i=0;i<patchVertices.count;i++){
     const horizontal=patchVertices.getX(i);
@@ -229,6 +244,7 @@ export function addMeadow(T, scene) {
   const patches=[];
   for(let i=0;i<830;i++){
     const across=range(-17,17),forward=range(-1.75,3.60+.13*Math.sin(across*.58));
+    if(forward>shoreForward(across)-1.65)continue;
     const {x,z}=location(forward,across),height=range(.19,.32);
     patches.push({x,z,height,width:height*range(1.12,1.72)});
   }
@@ -243,19 +259,36 @@ export function addMeadow(T, scene) {
     const {x,z}=location(forward,across);
     patches.push({x,z,height,width:height*range(1.19,1.69),inland:true});
   }
+  // Extend the same crop along both sides. Overlap the old dense centre
+  // rather than ending it at a fixed lateral coordinate.
+  for(let i=0;i<4400;i++){
+    const across=range(3.4,32)*(rand()<.5?-1:1),a=Math.abs(across);
+    const edge=flowerLimit(across),f=range(Math.min(-6.8,edge-4.8),edge+.54);
+    const taper=Math.min(1,(a-3.4)/3.2)*Math.min(1,Math.max(0,(edge+.54-f)/1.25));
+    const density=.72+.13*Math.sin(.61*across+.48*f)+.11*Math.sin(.92*f-.31*across);
+    if(rand()>taper*density)continue;
+    const {x,z}=location(f,across),height=range(.29,.49);
+    patches.push({x,z,height,width:height*range(1.32,1.88),side:true});
+  }
   const patchWind=patches.flatMap(p=>[p.x*.85+p.z*.34,p.height,.14]);
   patchGeometry.setAttribute('plantWind',new T.InstancedBufferAttribute(new Float32Array(patchWind),3));
   // Choose the least locally repeated silhouette. Random selection alone left
   // identical rounded flower heads side by side at the closest viewing angle.
-  const tiles=[];
+  const tiles=[],cells=new Map();
   const tileData=patches.flatMap(({x,z},i)=>{
-    const nearest=[9,9,9,9];
-    for(let j=0;j<i;j++){
-      const dx=x-patches[j].x,dz=z-patches[j].z,d2=dx*dx+dz*dz;
-      nearest[tiles[j]]=Math.min(nearest[tiles[j]],d2);
+    const nearest=[9,9,9,9],cx=Math.floor(x/3),cz=Math.floor(z/3);
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+      const ids=cells.get((cx+dx)+','+(cz+dz));
+      if(!ids)continue;
+      for(const j of ids){
+        const d2=(x-patches[j].x)**2+(z-patches[j].z)**2;
+        nearest[tiles[j]]=Math.min(nearest[tiles[j]],d2);
+      }
     }
-    const tile=nearest.indexOf(Math.max(...nearest));
+    const tile=nearest.indexOf(Math.max(...nearest)),key=cx+','+cz;
     tiles.push(tile);
+    if(!cells.has(key))cells.set(key,[]);
+    cells.get(key).push(i);
     return [tile%2,Math.floor(tile/2),Math.sin(x*29+z*13)>0?-1:1,ground(x,z)];
   });
   patchGeometry.setAttribute('patchVariant',new T.InstancedBufferAttribute(new Float32Array(tileData),4));

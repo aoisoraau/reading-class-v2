@@ -34,7 +34,7 @@
         const image=new Image(),entry={image,loaded:false};cache.set(key,entry);
         image.onload=()=>{if(dead)return;entry.loaded=true;staticKey='';schedule()};
         image.onerror=()=>{if(!dead)schedule()};
-        image.src=new URL(key+'?v=lake-shore-3',base).href;
+        image.src=new URL(key+'?v=lateral-meadow-1',base).href;
       }
       const entry=cache.get(key);return entry.loaded?entry.image:null;
     }

@@ -1,8 +1,8 @@
 /* Qinghai Lake, an original fixed-viewpoint landscape. */
 (() => {
   const engine = new URL('vendor/three.module.js', document.currentScript.src).href;
-  const meadowURL=new URL("meadow.js",document.currentScript.src).href;
-  const wildlifeURL=new URL("wildlife.js",document.currentScript.src).href;
+  const meadowURL=new URL("meadow.js?v=20261129g",document.currentScript.src).href;
+  const wildlifeURL=new URL("wildlife.js?v=20261129g",document.currentScript.src).href;
   const finishURL=new URL("oil-finish.js",document.currentScript.src).href;
   const shoreURL=new URL("shore-paint.jpg",document.currentScript.src).href;
   const bedURL=new URL("lakebed-paint.jpg",document.currentScript.src).href;
@@ -14,6 +14,18 @@
     const listeners=[], pointers=new Map();
     let ended=false, scene, camera, renderer, finish, animateWorld, observer, frame=0;
     let heading=0,pitch=-.11, zoom=1, chosen=null,previousPinch=0;
+    const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+    let playing=!motionPreference.matches, previousMotionFrame=null;
+    function setMotionPlaying(value){
+      playing=Boolean(value);previousMotionFrame=null;options.onMotionChange?.(playing);
+    }
+    const motionChanged=()=>setMotionPlaying(!motionPreference.matches);
+    const visibilityChanged=()=>{previousMotionFrame=null;};
+    motionPreference.addEventListener('change',motionChanged);
+    document.addEventListener('visibilitychange',visibilityChanged);
+    listeners.push(()=>motionPreference.removeEventListener('change',motionChanged),
+      ()=>document.removeEventListener('visibilitychange',visibilityChanged));
+    options.onMotionChange?.(playing);
     function event(name, fn, opts) { canvas.addEventListener(name,fn,opts);listeners.push(()=>canvas.removeEventListener(name,fn,opts)); }
     function changeZoom(value) {zoom=clamp(value,.75,5);options.onZoom?.(Number(zoom.toFixed(2)));}
     function aim(id){
@@ -43,6 +55,7 @@
     for(const e of ['pointerup','pointercancel','lostpointercapture'])event(e,v=>{pointers.delete(v.pointerId);previousPinch=span();});
     event('wheel',e=>{e.preventDefault();changeZoom(zoom*Math.exp(-e.deltaY*.0015));},{passive:false});
     const api={
+      setMotionPlaying,
       lookAt:aim,
       snapshot(){
         if(!renderer||!scene||!camera||ended)return null;
@@ -68,14 +81,21 @@
       renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
       scene=new T.Scene();camera=new T.PerspectiveCamera(61,1,.08,200);
       camera.position.set(0,2.6,4);camera.rotation.order='YXZ';
-      const surface=build(T,scene),life=addWildlife(T,scene);animateWorld=t=>{surface(t);life(t);};addMeadow(T,scene);finish=createOilFinish(T,renderer,scene,camera);
+      const surface=build(T,scene),life=addWildlife(T,scene),meadow=addMeadow(T,scene);animateWorld=t=>{surface(t);life(t);meadow(t);};finish=createOilFinish(T,renderer,scene,camera);
       function size(){let w=canvas.clientWidth||640,h=canvas.clientHeight||480;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
       observer=new ResizeObserver(size);observer.observe(canvas);size();
-      let ready=false,last=-100, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-      function draw(now){if(ended)return;frame=requestAnimationFrame(draw);if(now-last<32)return;last=now;
+      let ready=false,last=-100,worldTime=0;
+      function draw(now){if(ended)return;frame=requestAnimationFrame(draw);if(now-last<32)return;
+        // Keep the last composition when reduced motion is requested. Turning
+        // motion back on resumes at the same instant, including after tab sleep.
+        if(playing&&!document.hidden){
+          if(previousMotionFrame!==null)worldTime+=(now-previousMotionFrame)*.001;
+          previousMotionFrame=now;
+        }else previousMotionFrame=null;
+        last=now;
         camera.rotation.set(pitch,-heading,0,'YXZ');
         camera.fov=2*Math.atan(Math.tan(61*Math.PI/360)/zoom)*180/Math.PI;camera.updateProjectionMatrix();
-        animateWorld(reduced?0:now*.001);finish.render();
+        animateWorld(worldTime);finish.render();
         if(!ready){ready=true;options.onReady?.();}
       }draw(0);
     }).catch(error=>{if(!ended)options.onError?.(error);});
@@ -114,6 +134,21 @@
     const skyTexture=new T.CanvasTexture(skyCanvas);skyTexture.colorSpace=T.SRGBColorSpace;
     const dome=mesh(new T.SphereGeometry(148,64,36),new T.MeshBasicMaterial({map:skyTexture,side:T.BackSide,fog:false}));
     dome.rotation.y=1.25;dome.position.copy(V(0,2.6,4));
+    const waterClock={value:0};
+    // The base panorama remains visible beyond the bounds of the shore painting,
+    // notably when students tilt up and zoom into a cloud.
+    dome.material.onBeforeCompile=shader=>{
+      shader.uniforms.skyClock=waterClock;
+      shader.vertexShader='varying float skyElevation;\n'+shader.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\nskyElevation=normalize(transformed).y;');
+      shader.fragmentShader='varying float skyElevation;uniform float skyClock;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+        float skyMask=smoothstep(.13,.29,skyElevation);
+        vec2 windUv=vMapUv;
+        // A longitude shift moves cloud paint continuously around the panorama.
+        windUv.x=fract(windUv.x+skyMask*skyClock*.00092);
+        windUv.y+=skyMask*.0014*(sin(14.*windUv.x+.14*skyClock)-sin(14.*vMapUv.x));
+        diffuseColor*=texture2D(map,windUv);`);
+    };
     const paintedSky=new T.TextureLoader().load(skyURL,tex=>{
       tex.colorSpace=T.SRGBColorSpace;dome.material.map=tex;dome.material.needsUpdate=true;skyTexture.dispose();
       // Wrap the close water detail with mirrored edges, keeping the shore and fish in geometry.
@@ -156,7 +191,6 @@
     }
     strip(roadway,road,.5);
     const water=paint(['#236b91','#3385a6','#65a9b4','#23759a','#8fbdb7','#4085a7'],24);
-    const waterClock={value:0};
     water.transparent=true;water.depthWrite=false;
     water.onBeforeCompile=shader=>{
       shader.uniforms.waterClock=waterClock;
@@ -188,23 +222,61 @@
     new T.TextureLoader().load(shoreURL,painting=>{
       painting.colorSpace=T.SRGBColorSpace;painting.anisotropy=4;
       for(const [material,strength] of targets){
-        const original=material.onBeforeCompile.bind(material),isWater=material===water;
+        const original=material.onBeforeCompile.bind(material),isWater=material===water,isSky=material===dome.material;
         material.onBeforeCompile=(shader,renderer)=>{
           original(shader,renderer);
           shader.uniforms.terrainPlate={value:painting};shader.uniforms.paintProjection={value:paintProjection};
+          if(isSky||isWater)shader.uniforms.surfaceTime=waterClock;
           shader.vertexShader='uniform mat4 paintProjection;varying vec4 platePosition;varying vec3 plateWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nplateWorld=(modelMatrix*vec4(transformed,1.)).xyz;platePosition=paintProjection*vec4(plateWorld,1.);');
           const mixPaint=`
             vec2 puv=platePosition.xy/max(0.001,platePosition.w)*.5+.5;
             vec2 inset=min(puv,1.-puv);
             float inside=smoothstep(.003,.075,min(inset.x,inset.y))*step(.001,platePosition.w);
-            vec3 pigment=texture2D(terrainPlate,clamp(puv,0.,1.)).rgb;
+            vec2 paintUv=puv;
+            ${isSky?`
+              vec3 ray=normalize(plateWorld-vec3(0.,2.6,4.));
+              float air=smoothstep(.13,.29,ray.y);
+              // Backtrace a constant easterly angular drift. SphereGeometry's
+              // increasing texture longitude is a positive rotation about Y.
+              // A direction (w=0) projects without moving the reference camera.
+              float angle=air*surfaceTime*(6.28318530718*.00092);
+              float cs=cos(angle),sn=sin(angle);
+              vec3 sourceRay=vec3(cs*ray.x+sn*ray.z,ray.y,cs*ray.z-sn*ray.x);
+              vec4 sourceClip=paintProjection*vec4(sourceRay,0.);
+              paintUv=.5+.5*sourceClip.xy/max(.001,sourceClip.w);
+              vec2 skyInset=min(paintUv,1.-paintUv);
+              inside=step(.001,sourceClip.w)*smoothstep(.003,.075,min(skyInset.x,skyInset.y));
+            `:''}
+            ${isWater?`
+              vec2 wp=plateWorld.xz;
+              float reach=length(wp-vec2(0.,4.));
+              float flow=sin(wp.y*1.28+wp.x*.21-surfaceTime*1.38
+                            +.91*sin(wp.x*.49+surfaceTime*.22));
+              float crossWave=sin(wp.y*2.76-wp.x*.29-surfaceTime*1.85
+                                 +sin(wp.x*.77+wp.y*.18));
+              float distFade=1.-smoothstep(23.,70.,reach);
+              paintUv+=vec2(flow*.0018+crossWave*.0007,flow*.0027+crossWave*.0012)*distFade;
+            `:''}
+            vec3 pigment=texture2D(terrainPlate,clamp(paintUv,0.,1.)).rgb;
             float weight=inside*${strength.toFixed(2)};
             ${isWater?'weight*=smoothstep(5.7,11.8,length((plateWorld.xz-vec2(1.15,-.3))*vec2(.85,1.)));':''}
             outgoingLight=mix(outgoingLight,pigment,weight);
+            ${isWater?`
+              // Scatter short warm/cool reflection strokes *after* the static
+              // shoreline projection. The fish shallows keep their transparency.
+              float packet=.5+.5*sin(wp.x*.61+wp.y*.21-surfaceTime*.39+
+                                      1.6*sin(wp.x*.34+wp.y*.18));
+              float shortCrest=smoothstep(.53,.99,.65*flow+.35*crossWave);
+              float stroke=shortCrest*(.24+.76*smoothstep(.26,.87,packet));
+              float depthMask=smoothstep(4.5,10.,length((wp-vec2(1.15,-.3))*vec2(.85,1.)));
+              float broad=(.55*flow+.45*crossWave)*.065;
+              outgoingLight*=1.+distFade*depthMask*broad;
+              outgoingLight+=vec3(.068,.10,.102)*stroke*distFade*depthMask;
+            `:''}
           `;
-          shader.fragmentShader='uniform sampler2D terrainPlate;varying vec4 platePosition;varying vec3 plateWorld;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',mixPaint+'\n#include <opaque_fragment>');
+          shader.fragmentShader=(isSky?'uniform mat4 paintProjection;\n':'')+(isSky||isWater?'uniform float surfaceTime;\n':'')+'uniform sampler2D terrainPlate;varying vec4 platePosition;varying vec3 plateWorld;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',mixPaint+'\n#include <opaque_fragment>');
         };
-        material.customProgramCacheKey=()=> 'qinghai-painted-'+(isWater?'water':'land')+'-'+strength;
+        material.customProgramCacheKey=()=> 'qinghai-painted-'+(isWater?'water':isSky?'sky':'land')+'-'+strength;
         material.needsUpdate=true;
       }
     });
@@ -221,6 +293,7 @@
   }
   window.QinghaiScene={mount};
 })();
+
 
 
 

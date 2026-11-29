@@ -97,7 +97,7 @@ export function addWildlife(T,scene){
     fishes.push({g,tail,shadow,x,z,yaw,i});
   });
   const swans=[];
-  const swanPlacements=[[-3.68,-7.65,.25,1.06],[-1.96,-11.63,-.8,.81],[-6.20,-13.25,.68,.91]];
+  const swanPlacements=[[-2.9,-8.25,.25,1.06],[-.80,-12.18,-.8,.81],[-6.20,-13.25,.68,.91]];
   swanPlacements.forEach(([x,z,yaw,scale],i)=>{
     const g=group(scene),s=new Sculpture(g);
     s.body(ivory,[[-.78,.155,0,.012,.015],[-.57,.10,0,.115,.15],[-.32,.098,0,.186,.25],[-.03,.093,0,.227,.29],[.18,.115,0,.20,.26],[.38,.143,0,.14,.176],[.48,.15,0,.055,.057]],'#fffdf6');
@@ -114,12 +114,17 @@ export function addWildlife(T,scene){
     s.body(plain,[[.65,.954,0,.034,.055],[.69,.951,0,.032,.054],[.738,.931,0,.030,.044],[.803,.921,0,.018,.025],[.823,.921,0,.007,.008]],'#bc8a43');
     for(const sign of [-1,1]){s.spot([.644,.987,.061*sign],[.018,.016,.008],'#25272b');s.spot([.651,.992,.068*sign],[.004,.004,.002],'#e4e1ce');}
     s.finish();g.position.set(x,.023,z);g.scale.setScalar(scale);g.rotation.y=yaw;
-    const wake=group(scene);wake.position.set(x,-.019,z);wake.rotation.y=yaw;const w=new Sculpture(wake);
-    for(let j=0;j<5;j++)for(const sign of [-1,1]){
-      const start=-.35-j*.31;
-      w.line(plain,[[start,0,.21*sign],[start-.22,.003,(.32+j*.075)*sign],[start-.48,.005,(.47+j*.11)*sign],[start-.79,0,(.53+j*.14)*sign]],.014-j*.0009,j%2?'#7198ae':'#9bb2b8',.003);
+    // Each wake crest stays where the swan passed, then opens and fades.
+    const ripples=[];
+    for(let j=0;j<5;j++){
+      const ring=group(scene),model=new Sculpture(ring);
+      const ink=new T.MeshBasicMaterial({color:'#c4dfea',vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
+      for(const side of [-1,1]){
+        model.line(ink,[[-.24,0,.21*side],[-.35,.003,.29*side],[-.55,.006,.37*side],[-.81,0,.41*side]],.018,'#c6dce3',.003);
+      }
+      model.finish();ring.children.forEach(mesh=>mesh.renderOrder=2);ripples.push({ring,ink});
     }
-    w.finish();swans.push({g,wake,x,z,yaw,i});
+    swans.push({g,ripples,x,z,i});
   });
   const cranes=[];
   [[-5.3,4.20,-12.8,.54,1.04],[-2.9,4.62,-14.2,.52,.86],[-.97,5.14,-16.7,.50,.78],[-7.7,4.13,-15.3,.48,.83]].forEach(([x,y,z,yaw,scale],i)=>{
@@ -145,13 +150,77 @@ export function addWildlife(T,scene){
     }
     g.position.set(x,y,z);g.rotation.y=yaw;g.scale.setScalar(scale);cranes.push({g,wings,x,y,z,i});
   });
-  return t=>{
-    fishes.forEach(({g,tail,shadow,x,z,yaw,i})=>{const d=Math.sin(t*.27+i)*.32;
-      g.position.x=x+Math.cos(yaw)*d;g.position.z=z-Math.sin(yaw)*d;g.rotation.y=yaw+Math.sin(t*.66+i)*.10;tail.rotation.y=Math.sin(t*3.6+i)*.32;shadow.position.set(g.position.x+.075,-1.126,g.position.z-.07);});
-    swans.forEach(({g,wake,x,z,yaw,i})=>{const d=.28*Math.sin(t*.16+i);g.position.x=x+Math.cos(yaw)*d;g.position.z=z-Math.sin(yaw)*d;g.rotation.z=Math.sin(t*.65+i)*.012;
-      wake.position.x=g.position.x;wake.position.z=g.position.z;wake.scale.z=.98+.09*Math.sin(t*.7+i);});
-    cranes.forEach(({g,wings,x,y,z,i})=>{g.position.x=x+Math.sin(t*.16+i*.24)*1.0;g.position.y=y+.08*Math.sin(t*.53+i);g.position.z=z+.25*Math.cos(t*.19+i);
-      const beat=Math.sin(t*1.75+i*.55)*.47-.14;wings[0].rotation.x=beat;wings[1].rotation.x=-beat;});
+  // Return position and tangent together so animals head into their turns.
+  function swanPath(bird,t){
+    const {x,z,i}=bird,phase=t*(.19+i*.017)+i*2.26+.25;
+    const rx=2.0-i*.16,rz=.99+i*.13;
+    return [x+rx*Math.sin(phase),z+rz*Math.cos(phase),Math.atan2(rz*Math.sin(phase),rx*Math.cos(phase))];
+  }
+  function shoalPoint(i,t){
+    // The two lanes keep body widths clear while their staggered members reform.
+    const cx=1.42,cz=-.90;
+    if(i<8){
+      const lane=Math.floor(i/4),slot=i%4;
+      const phase=.37*t+.10*Math.sin(.44*t)+slot*1.25+lane*.51+.055*Math.sin(t*.50+slot*.68);
+      const radius=1.12+lane*.66+.045*Math.sin(.53*t+slot*.8);
+      return [cx+radius*Math.sin(phase),cz+radius*Math.cos(phase)];
+    }
+    if(i===8){
+      const phase=.55*t+.35;
+      return [cx+.39*Math.sin(phase),cz+.39*Math.cos(phase)];
+    }
+    const right=i===9,a=t*(right ? .58 : -.51)+i;
+    return [right ? 4.30+.30*Math.sin(a) : -1.37+.24*Math.sin(a),
+      (right?-1.16:-1.22)+.69*Math.cos(a)];
+  }
+  function cranePath(i,t){
+    const p=.60*t+i*.53-.78,rx=10.60,rz=7.80;
+    const dx=.60*rx*Math.cos(p),dz=-.60*rz*Math.sin(p);
+    const speed=Math.hypot(dx,dz);
+    const up=.22*Math.sin(p+i*.13)+.05*Math.sin(2.65*t+i*.45);
+    const vy=.22*.60*Math.cos(p+i*.13)+.05*2.65*Math.cos(2.65*t+i*.45);
+    const turnRate=(.60**3)*rx*rz/(speed*speed);
+    return {x:-3.9+rx*Math.sin(p),z:-18+rz*Math.cos(p),y:3.64+i*.35+up,
+      yaw:Math.atan2(-dz,dx),pitch:Math.atan2(vy,speed),bank:-Math.atan(speed*turnRate/9.81)};
+  }
+  let previous=null,elapsed=0;
+  return time=>{
+    // A hidden tab can resume several minutes later. Preserve continuous motion.
+    if(previous!==null)elapsed+=Math.max(0,Math.min(.20,time-previous));
+    previous=time;
+    const t=elapsed;
+    fishes.forEach(({g,tail,shadow,i})=>{
+      const [x,z]=shoalPoint(i,t),[nx,nz]=shoalPoint(i,t+.055);
+      const yaw=Math.atan2(z-nz,nx-x);
+      const beat=t*(7.7+i*.19)+i*1.8;
+      g.position.set(x,-.49-(i%4)*.061+.044*Math.sin(t*.81+i),z);
+      g.rotation.y=yaw+.040*Math.sin(beat);
+      g.rotation.z=.045*Math.sin(t*1.03+i*.85);
+      g.rotation.x=.065*Math.sin(t*.74+i);
+      tail.rotation.y=.56*Math.sin(beat-.78);
+      shadow.rotation.z=yaw;shadow.position.set(x+.075,-1.126,z-.07);
+    });
+    swans.forEach(bird=>{
+      const {g,ripples,i}=bird,[x,z,heading]=swanPath(bird,t);
+      g.position.set(x,.022+.012*Math.sin(t*1.46+i),z);
+      g.rotation.y=heading;g.rotation.z=.022*Math.sin(t*1.22+i*.70);
+      ripples.forEach(({ring,ink},j)=>{
+        const lifetime=3.1,age=(t/lifetime+j/ripples.length+i*.27)%1;
+        const [rx,rz,priorHeading]=swanPath(bird,t-age*lifetime);
+        ring.position.set(rx,-.013,rz);ring.rotation.y=priorHeading;
+        ring.scale.set(.76+.57*age,1,.85+1.78*age);
+        ink.opacity=.80*Math.sin(Math.PI*age)**.64;
+      });
+    });
+    cranes.forEach(({g,wings,i})=>{
+      const p=cranePath(i,t);
+      g.position.set(p.x,p.y,p.z);g.rotation.set(p.bank,p.yaw,p.pitch,'YXZ');
+      const beat=t*(4.6+.10*i)+i*1.63;
+      const glide=Math.max(0,Math.min(1,1.8*(.5+.5*Math.sin(t*.82+i*1.44))-.26));
+      const flapping=glide*glide*(3-2*glide);
+      const angle=-.16+flapping*(.82*Math.sin(beat)+.09*Math.sin(2*beat));
+      wings[0].rotation.x=angle;wings[1].rotation.x=-angle;
+    });
   };
 }
 

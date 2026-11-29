@@ -6,13 +6,40 @@ export function addMeadow(T, scene) {
   const pick = values => values[Math.floor(rand()*values.length)];
   const tau = Math.PI*2;
   const shore = z => -2.6+.48*z+.48*Math.sin(z*.53);
-  const pos=[], rgb=[], indices=[], drops=[];
+  const pos=[],rgb=[],indices=[],drops=[],windData=[];
+  const windTime={value:0};
+  let rootX=0,rootY=0,rootZ=0,flex=0;
+  function root(x,y,z,stiffness){
+    rootX=x;rootY=y;rootZ=z;flex=stiffness;
+  }
+  // Apply displacement after instancing, in the same lake coordinates for every plant.
+  function breeze(material){
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.windTime=windTime;
+      shader.vertexShader='attribute vec3 plantWind;uniform float windTime;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+        vec4 mvPosition=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          mvPosition=instanceMatrix*mvPosition;
+        #endif
+        float h=plantWind.y;
+        #ifdef PAINTED_FLOWERS
+          h*=uv.y;
+        #endif
+        float phase=plantWind.x;
+        float gust=.46+.40*sin(windTime*1.48-phase)+.18*sin(windTime*2.73-phase*1.86);
+        float bend=plantWind.z*gust*min(1.3,h/.53);
+        mvPosition.xyz+=vec3(.93*sin(bend),cos(bend)-1.,.37*sin(bend))*h;
+        mvPosition=modelViewMatrix*mvPosition;
+        gl_Position=projectionMatrix*mvPosition;`);
+    };
+    return material;
+  }
   const greens=['#526d37','#617a38','#798a42','#718744','#91a14c','#849549'];
   const leafColors=['#648050','#738c54','#587748'];
   const yellows=['#f7c438','#f4c528','#ffda48','#ffdf58'];
   function vertex(x,y,z,color,light=1) {
     const c=new T.Color(color);
-    rgb.push(c.r*light,c.g*light,c.b*light);pos.push(x,y,z);
+    rgb.push(c.r*light,c.g*light,c.b*light);pos.push(x,y,z);windData.push(rootX*.85+rootZ*.34,Math.max(0,y-rootY),flex);
     return pos.length/3-1;
   }
   function ribbon(x,y,z,angle,h,w,reach,color,leaf=false,dew=false) {
@@ -33,7 +60,7 @@ export function addMeadow(T, scene) {
         vertex(xx+dx*reach*.095,yy+h*.067+s*.5,zz+dz*reach*.095,'#b0ba68',1.05);
         indices.push(f,f+1,f+2);
       }
-      if(dew && k===3) drops.push([xx,yy+s*.52+.009,zz,range(.010,.017)]);
+      if(dew && k===3) drops.push([xx,yy+s*.52+.009,zz,range(.010,.017),rootX*.85+rootZ*.34,yy+s*.52-rootY,flex]);
       prev=l;
     }
   }
@@ -66,6 +93,7 @@ export function addMeadow(T, scene) {
     }
   }
   function mustard(x,y,z,h){
+    root(x,y,z,.135);
     const ex=x+range(-.07,.07),ez=z+range(-.07,.07);
     stem(x,y,z,ex,y+h,ez,.009,'#758b3d');
     for(let i=0;i<3;i++){
@@ -82,6 +110,7 @@ export function addMeadow(T, scene) {
   }
   function tuft(x,z,scale,near){
     const y=.182+.07*(shore(z)-.42-x)/(shore(z)-.42+47);
+    root(x,y,z,near ? .33 : .25);
     for(let i=0;i<(near?9:5);i++){
       const a=range(0,tau),r=range(0,.07)*scale;
       ribbon(x+r*Math.cos(a),y,z+r*Math.sin(a),a,range(.18,.56)*scale,range(.010,.026)*scale,range(.06,.28)*scale,pick(greens),false,near&&rand()<.045);
@@ -102,9 +131,12 @@ export function addMeadow(T, scene) {
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  geometry.setAttribute('plantWind',new T.Float32BufferAttribute(windData,3));
   geometry.setIndex(indices);geometry.computeVertexNormals();
-  scene.add(new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
-  const dew=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshPhongMaterial({color:0xb8deda,specular:0xffffff,shininess:95}),drops.length);
+  scene.add(new T.Mesh(geometry,breeze(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))));
+  const dewGeometry=new T.SphereGeometry(1,7,5);
+  dewGeometry.setAttribute('plantWind',new T.InstancedBufferAttribute(new Float32Array(drops.flatMap(d=>d.slice(4))),3));
+  const dew=new T.InstancedMesh(dewGeometry,breeze(new T.MeshPhongMaterial({color:0xb8deda,specular:0xffffff,shininess:95})),drops.length);
   const o=new T.Object3D();
   drops.forEach(([x,y,z,r],i)=>{o.position.set(x,y,z);o.scale.set(r,r*.83,r);o.updateMatrix();dew.setMatrixAt(i,o.matrix);});
   scene.add(dew);
@@ -113,13 +145,14 @@ export function addMeadow(T, scene) {
   // bow the panels to give the two ends of a flower clump different depths.
   const flowers = new T.TextureLoader().load(new URL('meadow-paint.png',import.meta.url).href);
   flowers.colorSpace = T.SRGBColorSpace;
-  const patchGeometry = new T.PlaneGeometry(1,1,6,1);
+  const patchGeometry = new T.PlaneGeometry(1,1,6,4);
   const patchVertices = patchGeometry.attributes.position;
   for(let i=0;i<patchVertices.count;i++){
     const horizontal=patchVertices.getX(i);
     patchVertices.setZ(i,-.32*horizontal*horizontal);
   }
-  const painted = new T.MeshBasicMaterial({map:flowers,alphaTest:.3,side:T.DoubleSide});
+  const painted=breeze(new T.MeshBasicMaterial({map:flowers,alphaTest:.3,side:T.DoubleSide}));
+  painted.defines={PAINTED_FLOWERS:1};
   const patches=[];
   for(let i=0;i<310;i++){
     const z=range(-15,7), x=shore(z)-range(1.2,11.5), distance=Math.hypot(x,4-z);
@@ -127,6 +160,8 @@ export function addMeadow(T, scene) {
     const height=range(.40,.82);
     patches.push({x,z,height,width:height*range(1.12,1.66)});
   }
+  const patchWind=patches.flatMap(p=>[p.x*.85+p.z*.34,p.height,.14]);
+  patchGeometry.setAttribute('plantWind',new T.InstancedBufferAttribute(new Float32Array(patchWind),3));
   const flowerBed = new T.InstancedMesh(patchGeometry,painted,patches.length);
   patches.forEach(({x,z,height,width},i)=>{
     const ground=.182+.07*(shore(z)-.42-x)/(shore(z)-.42+47);
@@ -137,5 +172,7 @@ export function addMeadow(T, scene) {
     flowerBed.setColorAt(i,new T.Color().setRGB(range(.80,.98),range(.82,.98),range(.76,.92)));
   });
   scene.add(flowerBed);
+  return t=>{windTime.value=t;};
 }
+
 

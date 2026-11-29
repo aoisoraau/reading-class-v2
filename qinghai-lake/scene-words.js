@@ -104,7 +104,7 @@
       if(!reduced.matches)animation=label.animate([
         {opacity:0,transform:'translateX(calc(-50% + 14px))'},
         {opacity:1,transform:'translateX(-50%)'}
-      ],{duration:240,easing:'ease-out'});
+      ],{duration:650,easing:'ease-in-out'});
     }
     function inspect(event) {
       if(pinching || !surface.contains(document.elementFromPoint(event.clientX,event.clientY))){clear();return}

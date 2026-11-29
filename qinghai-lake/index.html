@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font:16px/1.5 system-ui,"PingFang HK","Microsoft JhengHei",sans-serif;color:#342e24;background:#34463e}.lake-app{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden;background:#7b9387 url("views/overview.jpg?v=lake-shore-3") center/cover}.lake-app::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 60px #211e1619}.sceneview,.sceneview canvas,.sceneview img{position:absolute;inset:0;width:100%;height:100%;display:block}.sceneview canvas{touch-action:none;opacity:0;transition:opacity .22s ease-out}.sceneview canvas.ready{opacity:1}@media(prefers-reduced-motion:reduce){.sceneview canvas{transition:none}}.sceneview img{object-fit:cover;background:#24332f}
 @font-face{font-family:LakeMing;src:local("MingLiU"),local("細明體"),local("MingLiU_HKSCS"),url("vendor/lake-title-light.ttf") format("truetype");font-weight:300;font-style:normal;font-display:swap}
-.scene-word{position:absolute;z-index:2;max-width:calc(100% - 16px);transform:translateX(-50%);margin:0;opacity:0;color:#fff;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap;font:500 clamp(19px,3vw,32px)/1.5 "Songti TC","PMingLiU",serif;letter-spacing:.05em;text-shadow:0 1px 2px #18252b,0 0 5px #162628,0 2px 8px #203234;transition:opacity .24s ease}.scene-word.visible{opacity:1}@media(prefers-reduced-motion:reduce){.scene-word{transition:none}}
+.scene-word{position:absolute;z-index:2;max-width:calc(100% - 16px);transform:translateX(-50%);margin:0;opacity:0;color:#fff;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap;font:500 clamp(19px,3vw,32px)/1.5 "Songti TC","PMingLiU",serif;letter-spacing:.05em;text-shadow:0 1px 2px #18252b,0 0 5px #162628,0 2px 8px #203234;transition:none}.scene-word.visible{opacity:1}@media(prefers-reduced-motion:reduce){.scene-word{transition:none}}
 .lake-title{position:absolute;z-index:2;top:calc(max(var(--pad),env(safe-area-inset-top)) + 2px);left:50%;transform:translateX(-50%);margin:0;padding-left:.11em;white-space:nowrap;color:#fff;font:300 clamp(25px,3.8vw,48px)/1.22 LakeMing,"Songti TC",serif;letter-spacing:.11em;text-shadow:0 1px 2px #1f2937,0 2px 7px #253442cc;pointer-events:none;user-select:none;-webkit-user-select:none}
 @media(max-width:620px){.lake-title{top:calc(max(var(--pad),env(safe-area-inset-top)) + 47px);font-size:clamp(22px,5.5vw,29px)}}
 :root{--paper:#f0e5cce8;--ink:#372f22;--brass:#b8945e;--pad:clamp(10px,2vw,24px)}
@@ -12,10 +12,10 @@ button,a,textarea{font:inherit}button{color:var(--ink);cursor:pointer;touch-acti
 @media(max-width:405px){.landmarks button{font-size:.73rem;padding:4px 2px}.dock{gap:4px}.capture{width:44px;height:44px}}
 @media(max-width:344px){.dock{flex-direction:column-reverse}.lens{bottom:158px}.notice{bottom:134px}}
 #musicToggle[aria-pressed=false] .icon:last-child,#musicToggle[aria-pressed=true] .icon:first-child{display:none}.walk{position:absolute;z-index:2;bottom:calc(90px + env(safe-area-inset-bottom));left:max(var(--pad),env(safe-area-inset-left));display:grid;gap:6px}.walk button{-webkit-touch-callout:none;min-width:76px;min-height:52px;gap:5px;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}.walk button[aria-pressed=true]{background:#344f40;color:#fff2cb}.walk .icon{width:24px;height:24px}.walk span{font-size:.84rem}.sceneview img.walk-previous{pointer-events:none;z-index:1}.walk button:disabled{opacity:.57}@media(max-height:430px){.walk{bottom:71px;gap:2px}}#fallback{touch-action:none}.sceneview{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.sceneview:focus-visible{outline:2px solid #f7eac2;outline-offset:-3px}.sceneview #stillLens,.sceneview #shoalClip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.sceneview #stillLens{opacity:1}.sceneview #shoalClip{object-fit:cover}.sceneview img{pointer-events:none}</style></head><body><main class="lake-app" id="page" aria-label="青海湖畔取景">
-<div class="sceneview" id="sceneview" tabindex="0" role="region" aria-label="取景：輕點景物顯示課文詞語，左右或上下拖動轉向，以滾輪或雙指開合調整遠近"><canvas id="world" aria-label="青海湖畔立體油畫。沿湖岸前行或後退，並選擇仰望、俯看、遠望或近看。"></canvas><img id="fallback" draggable="false" hidden alt="青海湖景物油畫"><video id="shoalClip" muted playsinline loop hidden></video><canvas id="stillLens" aria-hidden="true" hidden></canvas></div>
+<div class="sceneview" id="sceneview" tabindex="0" role="region" aria-label="取景：滑鼠移到景物，或以手指輕觸、掃過景物，即可顯示課文詞語，左右或上下拖動轉向，以滾輪或雙指開合調整遠近"><canvas id="world" aria-label="青海湖畔立體油畫。沿湖岸前行或後退，並選擇仰望、俯看、遠望或近看。"></canvas><img id="fallback" draggable="false" hidden alt="青海湖景物油畫"><video id="shoalClip" muted playsinline loop hidden></video><canvas id="stillLens" aria-hidden="true" hidden></canvas></div>
 <output id="sceneWord" class="scene-word" aria-live="polite"></output>
 <h1 class="lake-title">夢幻般的青海湖</h1>
-<nav class="tools" aria-label="播放控制"><button class="control" id="motionToggle" aria-pressed="false"></button><button class="control" id="musicToggle" aria-label="播放背景音樂" title="播放背景音樂" aria-pressed="false" disabled></button></nav>
+<nav class="tools" aria-label="播放控制"><button class="control" id="motionToggle" aria-pressed="false"></button><button class="control" id="musicToggle" aria-label="關閉配樂" title="關閉配樂" aria-pressed="true" disabled></button></nav>
 <div class="corner"><button class="control" id="fullScreenToggle" hidden></button><button id="boardToggle" class="control board-toggle" aria-expanded="false" aria-controls="board"><span id="count" class="counter">0/3</span></button></div>
 <div class="lens" aria-label="鏡頭控制"><button class="control" id="resetView"></button></div>
 <div class="walk" role="group" aria-label="沿湖岸步行"><button class="control" id="walkForward"></button><button class="control" id="walkBackward"></button></div><div class="dock"><nav class="landmarks" id="presets" aria-label="觀察角度"></nav><button class="capture" id="pickView" disabled></button></div>
@@ -23,7 +23,7 @@ button,a,textarea{font:inherit}button{color:var(--ink);cursor:pointer;touch-acti
 <section class="board paper" id="board" aria-labelledby="boardTitle" hidden><header><h2 id="boardTitle">本組分鏡</h2><button class="row-action" id="boardClose"></button></header><p class="sub">選取三個鏡頭，排好次序，並口頭說明選擇這些角度和次序的原因。</p><div id="order"></div>
 <label class="oral"><input id="oral" type="checkbox">本組已口頭說明原因</label>
 <details id="legacy" hidden><summary>舊分鏡</summary><div id="legacyShots"></div><p id="legacyReason"></p><small id="legacyOral"></small></details><footer><small id="saved" role="status"></small><button class="row-action" id="newGroup"></button></footer></section></main>
-<script src="scene.js?v=lake-shore-4"></script><script src="lens-controls.js?v=3"></script><script src="scene-words.js?v=1"></script><script src="fallback-lens.js?v=shore3"></script><script>
+<script src="scene.js?v=lake-shore-4"></script><script src="lens-controls.js?v=4"></script><script src="scene-words.js?v=2"></script><script src="fallback-lens.js?v=shore3"></script><script>
 'use strict';
 const pictures=["views/up.jpg","views/down.jpg","views/far.jpg","views/near.jpg"];
 const el=id=>document.getElementById(id);
@@ -99,19 +99,19 @@ function fallback(){
   still=true;engine=null;
   el('world').hidden=true;el('fallback').hidden=false;
   if(!fallbackLens&&window.QinghaiFallbackLens)fallbackLens=window.QinghaiFallbackLens.create(el('stillLens'),{assetBase:'views/',getMotionPlate:()=>{const video=el('shoalClip');return current===CUSTOM && video.dataset.shot && video.readyState>=2?{image:video,name:video.dataset.view}:null},onReady:ready=>{
-    manualReady=ready;el('stillLens').hidden=!(ready&&current===CUSTOM);syncCapture();
+    manualReady=ready;if(ready)wordOverlay.refresh();el('stillLens').hidden=!(ready&&current===CUSTOM);syncCapture();
   }});
   const poster=el('fallback');poster.src=paintingURL(stationPhoto(-1));poster.style.objectFit='cover';
   stillOptics={...opticsStart};updateView(null);paintPosition();initStillWalk();
 }
 function applyManual(pitch,fov,yaw=liveOptics().yaw||0){
-  wordOverlay.clear();
   if(!el('board').hidden)return;
   if(still){
     stillOptics=window.QinghaiScene.limitOptics(pitch,fov,yaw);
     updateView('custom');paintPosition();
   }else engine?.setOptics(pitch,fov,yaw);
 }
+window.bindQinghaiLens(el('sceneview'),liveOptics,applyManual);
 const wordOverlay=window.bindLakeWords(el('sceneview'),el('sceneWord'),()=>{
   if(!el('board').hidden)return null;
   if(!still)return engine?{native:engine}:null;
@@ -121,7 +121,7 @@ const wordOverlay=window.bindLakeWords(el('sceneview'),el('sceneWord'),()=>{
   const image=manual?el('stillLens'):(!video.hidden&&video.readyState>=2?video:picture);
   return {manual,image,video,pose:stillOptics,station:stationMeters[nearestStation()+2]};
 });
-window.bindQinghaiLens(el('sceneview'),liveOptics,applyManual,wordOverlay.reveal);
+
 el('sceneview').addEventListener('keydown',event=>{
   const {pitch,fov,yaw=0}=liveOptics();
   if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();applyManual(pitch,fov,yaw+(event.key==='ArrowRight'?1:-1)*Math.PI/36)}
@@ -307,4 +307,4 @@ if((document.fullscreenEnabled||document.webkitFullscreenEnabled)&&enterScreen&&
   fullScreenButton.hidden=false;syncScreen();
   for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,syncScreen);
   fullScreenButton.onclick=async()=>{try{if(isFull())await leaveScreen.call(document);else await enterScreen.call(fullScreenPage)}catch{say('此瀏覽器目前無法切換全螢幕。')}syncScreen()};
-}</script><script src="music.js?v=2" defer></script></body></html>
+}</script><script src="music.js?v=3" defer></script></body></html>

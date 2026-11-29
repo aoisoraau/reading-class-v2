@@ -38,7 +38,7 @@ export function addDistantShoal(T,scene){
   };
   const phases=new Float32Array(count),actors=[];
   const mesh=new T.InstancedMesh(geometry,material,count);
-  mesh.name='distant-gold-red-shoal';mesh.userData.species='distant-fish';mesh.userData.schoolSize=18;
+  mesh.name='distant-gold-red-shoal';mesh.userData.species='distant-fish';mesh.userData.lakeSubject='fish';mesh.userData.schoolSize=18;
   mesh.userData.separationPeriodSeconds=24;mesh.renderOrder=-1;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const palette=['#cf9944','#dbac51','#c19a54','#c77554','#c4684a','#d18e58'];
   // Adjacent paths that cross in plan occupy separate depths in the shoal.

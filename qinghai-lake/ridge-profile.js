@@ -27,10 +27,57 @@ export function mountRidge(T,scene,calibration){
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
     const material=new T.MeshBasicMaterial({map:texture,side:T.DoubleSide,fog:false,transparent:true,depthWrite:false});
     material.onBeforeCompile=shader=>{
+      shader.vertexShader='varying float ridgeEndFade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nridgeEndFade=1.-smoothstep(.78,1.44,abs(uv.x-1.55));');
+      shader.fragmentShader='varying float ridgeEndFade;\n'+shader.fragmentShader;
       shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
-        '#include <map_fragment>\ndiffuseColor.a*=smoothstep(0.,.12,vMapUv.y)*(1.-.45*smoothstep(.955,1.,vMapUv.y));');
+        '#include <map_fragment>\ndiffuseColor.a*=ridgeEndFade*smoothstep(0.,.12,vMapUv.y)*(1.-.45*smoothstep(.955,1.,vMapUv.y));');
     };
-    const mountain=new T.Mesh(geo,material);mountain.renderOrder=-2;scene.add(mountain);resolve();
+    const mountain=new T.Mesh(geo,material);mountain.userData.lakeSubject="mountain";mountain.renderOrder=-2;scene.add(mountain);
+    // Continue the real ridgeline around the basin. Its skirt dips below the
+    // lake; there is no vertical end face or separate rectangular sand shelf.
+    const horizon=new T.Vector3(0,0,-1).applyQuaternion(calibration.quaternion);
+    horizon.y=0;horizon.normalize();
+    const right=new T.Vector3(-horizon.z,0,horizon.x);
+    const p=[],st=[],faces=[],segments=420,bands=20;
+    for(let k=0;k<=bands;k++){
+      const v=k/bands;
+      for(let i=0;i<=segments;i++){
+        const a=(i/segments-.5)*Math.PI*2,s=Math.sin(a),c=Math.cos(a);
+        const ridge=.062+.026*Math.sin(3*a+.7)+.024*Math.sin(6*a-1.3)+.012*Math.sin(14*a+.9)
+          +.005*Math.sin(33*a+1.4)+.0028*Math.sin(62*a+.4);
+        const apron=42+3.6*Math.sin(3*a+.22)+2.7*Math.sin(7*a-.8);
+        const radius=apron+13*(1-v)+Math.sin(Math.PI*v)*(1.7*Math.sin(18*a+v*3)+.8*Math.sin(31*a-v*4));
+        const height=(calibration.position.y+ridge*(apron+13))*(1-v)**.9-.33*v;
+        p.push(calibration.position.x+radius*(horizon.x*c+right.x*s),height,
+          calibration.position.z+radius*(horizon.z*c+right.z*s));
+        st.push(i/segments,1-v);
+        if(i&&k){const d=k*(segments+1)+i,b=d-1,c=d-segments-1,a=c-1;faces.push(a,b,c,b,d,c)}
+      }
+    }
+    const hills=new T.BufferGeometry();hills.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    hills.setAttribute('uv',new T.Float32BufferAttribute(st,2));hills.setIndex(faces);hills.computeVertexNormals();
+    const oil=new T.ShaderMaterial({
+      uniforms:{canvasPaint:{value:texture}},side:T.DoubleSide,transparent:true,depthWrite:true,
+      vertexShader:`varying vec2 hillUV;void main(){hillUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`uniform sampler2D canvasPaint;varying vec2 hillUV;
+        void main(){
+          float a=(hillUV.x-.5)*6.2831853;
+          float alpha=smoothstep(.37,.62,abs(a));if(alpha<.001)discard;
+          float u=hillUV.x*6.+.20*sin(a*4.+.3)+.09*sin(a*9.3);
+          float v=hillUV.y,dry=smoothstep(.025,.21,v);
+          float rv=clamp(.055+v*.82+.047*sin(7.*a+v*2.)+.025*sin(15.*a-v*3.),.03,.97);
+          float j=fract(u),j2=fract(u+.49);
+          vec3 raw=mix(texture2D(canvasPaint,vec2(j,rv)).rgb,texture2D(canvasPaint,vec2(j2,rv*.93+.025)).rgb,
+                       1.-smoothstep(.035,.22,min(j,1.-j)));
+          float lum=dot(raw,vec3(.26,.61,.13));
+          vec3 warm=raw*vec3(.88,.90,.94);
+          vec3 slope=mix(warm,vec3(.205,.27,.315),.19+.09*v);
+          vec3 gravel=mix(slope*.85,vec3(.31,.30,.255)+vec3(lum*.15),.40+.09*sin(13.*a));
+          gl_FragColor=vec4(mix(gravel,slope,dry),alpha);
+          #include <colorspace_fragment>
+        }`
+    });
+    const basin=new T.Mesh(hills,oil);basin.userData.lakeSubject="mountain";basin.renderOrder=-1;scene.add(basin);resolve();
   },undefined,()=>resolve()));
 }
 

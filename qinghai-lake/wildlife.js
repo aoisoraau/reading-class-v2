@@ -1,7 +1,7 @@
-import {addDistantShoal} from './shoal.js?v=20261130fish1';
+import {addDistantShoal} from './shoal.js?v=shore-birds2';
 /* Sculpted lake wildlife. Each animal's coloured surfaces share one indexed mesh
    per joint; animation moves the fin- and feather-bearing joints in 3D. */
-export function addWildlife(T,scene){
+export function addWildlife(T,scene,{geometryOnly=false}={}){
   const moveShoal=addDistantShoal(T,scene);
   const ta=Math.PI*2;
   const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -18,7 +18,7 @@ export function addWildlife(T,scene){
     material.map=map;material.needsUpdate=true;
     for(const copy of variants.get(material)||[]){copy.map=map;copy.needsUpdate=true}
   }
-  new T.TextureLoader().load(new URL('wildlife-paint.jpg',import.meta.url).href,texture=>{
+  if(!geometryOnly)new T.TextureLoader().load(new URL('wildlife-paint.jpg',import.meta.url).href,texture=>{
     const img=texture.image;
     [gold,red,ivory,slate].forEach((m,i)=>{
       const c=document.createElement('canvas');c.width=c.height=512;
@@ -44,7 +44,7 @@ export function addWildlife(T,scene){
     }
     texture.dispose();
   });
-  new T.TextureLoader().load(new URL('meadow-vista.jpg',import.meta.url).href,source=>{
+  if(!geometryOnly)new T.TextureLoader().load(new URL('meadow-vista.jpg',import.meta.url).href,source=>{
     const img=source.image,tile=document.createElement('canvas');tile.width=tile.height=256;
     const pen=tile.getContext('2d');pen.drawImage(img,img.width*.29,img.height*.63,img.width*.20,img.height*.085,0,0,256,256);
     const turfPaint=pen.getImageData(0,0,256,256);
@@ -96,11 +96,14 @@ export function addWildlife(T,scene){
       for(const [m,a] of this.parts){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a.pos,3));g.setAttribute('color',new T.Float32BufferAttribute(a.col,3));g.setAttribute('uv',new T.Float32BufferAttribute(a.uv,2));g.setIndex(a.idx);g.computeVertexNormals();const mesh=new T.Mesh(g,m);this.parent.add(mesh);}
     }
   }
+  let shadowMap=null;
+  if(!geometryOnly){
   const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=96;
   const pen=shadowCanvas.getContext('2d'),shade=pen.createRadialGradient(48,48,4,48,48,45);
   shade.addColorStop(0,'rgba(39,53,46,.52)');shade.addColorStop(.50,'rgba(47,66,54,.32)');shade.addColorStop(1,'rgba(58,72,67,0)');
   pen.fillStyle=shade;pen.fillRect(0,0,96,96);
-  const shadowMap=new T.CanvasTexture(shadowCanvas);shadowMap.colorSpace=T.SRGBColorSpace;
+  shadowMap=new T.CanvasTexture(shadowCanvas);shadowMap.colorSpace=T.SRGBColorSpace;
+  }
   const shadowMaterial=new T.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false});
   const shadowPlane=new T.PlaneGeometry(1,1);
   const fishes=[];
@@ -132,7 +135,7 @@ export function addWildlife(T,scene){
     fishes.push({g,tail,shadow,x,z,yaw,i});
   });
   const swans=[];
-  const swanPlacements=[[7.4,-2.0,.25,.93]];
+  const swanPlacements=[[7.4,-2.0,.25,.93],[9.0,.35,.25,.89]];
   swanPlacements.forEach(([x,z,yaw,scale],i)=>{
     const g=group(scene),s=new Sculpture(g);
     s.body(ivory,[[-.78,.155,0,.012,.015],[-.57,.10,0,.115,.15],[-.32,.098,0,.186,.25],[-.03,.093,0,.227,.29],[.18,.115,0,.20,.26],[.38,.143,0,.14,.176],[.48,.15,0,.055,.057]],'#fffdf6');
@@ -185,7 +188,7 @@ export function addWildlife(T,scene){
     }
     g.position.set(x,y,z);g.rotation.y=yaw;g.scale.setScalar(scale);cranes.push({g,wings,x,y,z,i});
   });
-  function identify(g,name){g.name=name;g.userData.species=name}
+  function identify(g,name){g.name=name;g.userData.species=name;g.userData.lakeSubject=({'天鵝':'swan','黑頸鶴':'crane','近岸魚':'fish','雲雀':'lark','鳳頭潛鴨':'duck'})[name]}
   for(const bird of swans)identify(bird.g,'天鵝');
   for(const bird of cranes)identify(bird.g,'黑頸鶴');
   for(const fish of fishes)identify(fish.g,'近岸魚');
@@ -218,19 +221,27 @@ export function addWildlife(T,scene){
     drake.line(plain,[[.014,.141,j*.004],[-.021,.142,j*.006],[-.062,.129,j*.007],[-.096-.006*(2-Math.abs(j)),.085,j*.006]],.008,'#292832',.001);
   }
   drake.finish();
-  const duckWake=[];
+  // Three staggered swimming lanes. Reuse the painted geometry while each
+  // duck keeps its own head and the wake on its actual path.
+  const ducks=[[1.15,2.18,0,.80],[2.34,2.83,1.3,.77],[3.37,1.32,-.9,.82]].map(([x,z,phase,scale],i)=>{
+    const body=i?duck.clone(true):duck;
+    if(i)scene.add(body);
+    body.scale.setScalar(scale);
+    const head=body.children[0],duckWake=[];
   for(let j=0;j<3;j++){
     const ring=group(scene),stroke=new Sculpture(ring);
     const wash=new T.MeshBasicMaterial({color:'#a4c4c5',transparent:true,opacity:0,vertexColors:true,depthWrite:false,side:T.DoubleSide});
     for(const side of [-1,1])stroke.line(wash,[[-.07,0,.068*side],[-.18,0,.116*side],[-.31,0,.141*side]],.008,'#a2bcc0',.001);
     stroke.finish();ring.children.forEach(m=>m.renderOrder=2);duckWake.push({ring,wash});
   }
-  function duckPath(t){
-    const a=t*.46+.85;
-    return [1.15+.39*Math.sin(a),2.18+.26*Math.cos(a),Math.atan2(.26*Math.sin(a),.39*Math.cos(a))];
+    return {body,head,x,z,phase,duckWake};
+  });
+  function duckPath(bird,t){
+    const a=t*.42+.85+bird.phase;
+    return [bird.x+.39*Math.sin(a),bird.z+.26*Math.cos(a),Math.atan2(.26*Math.sin(a),.39*Math.cos(a))];
   }
   const lark=group(scene),larkHead=group(lark);
-  identify(lark,'雲雀');
+  identify(lark,'雲雀');lark.scale.setScalar(.76);
   const feathers=new Sculpture(lark);
   feathers.body(larkFeather,[[-.074,.042,0,.016,.014],[-.046,.057,0,.033,.030],[-.003,.067,0,.048,.041],
     [.029,.076,0,.044,.040],[.055,.086,0,.033,.027],[.068,.093,0,.021,.019]],'#fff2d9');
@@ -276,7 +287,7 @@ export function addWildlife(T,scene){
   }
   // Return position and tangent together so animals head into their turns.
   function swanPath(bird,t){
-    const {x,z,i}=bird,phase=t*(.19+i*.017)+i*2.26+.25;
+    const {x,z,i}=bird,phase=t*(.19+i*.017)+i*.70+1.36;
     const rx=1.22,rz=.65;
     return [x+rx*Math.sin(phase),z+rz*Math.cos(phase),Math.atan2(rz*Math.sin(phase),rx*Math.cos(phase))];
   }
@@ -329,26 +340,30 @@ export function addWildlife(T,scene){
   const revealFish=observerRange(fishes.flatMap(f=>[f.g,f.shadow]),2.65,4.13);
   const revealSwan=observerRange(swans.flatMap(s=>[s.g,...s.ripples.map(r=>r.ring)]),1.05,2.65,true);
   const revealCrane=observerRange(cranes.map(c=>c.g),1.85,3.40,true);
-  const revealDuck=observerRange([duck,...duckWake.map(r=>r.ring)],1.85,3.29,true);
+  const revealDuck=observerRange(ducks.flatMap(d=>[d.body,...d.duckWake.map(r=>r.ring)]),1.85,3.29,true);
   const revealLark=observerRange([lark],.79,2.3,true);
   let previous=null,elapsed=0;
-  return (time,distance=0)=>{
+  return (time,distance=0,poseTime)=>{
     const fishAmount=revealFish(distance),swanAmount=revealSwan(distance);revealCrane(distance);shadowMaterial.opacity=fishAmount;
     // A hidden tab can resume several minutes later. Preserve continuous motion.
     if(previous!==null)elapsed+=Math.max(0,Math.min(.20,time-previous));
     previous=time;
-    const t=elapsed;
+    const t=poseTime??elapsed;
     moveShoal(t,distance);
     const duckAmount=revealDuck(distance);revealLark(distance);
-    const [duckX,duckZ,duckHeading]=duckPath(t);
-    duck.position.set(duckX,-.032+.005*Math.sin(t*2.8),duckZ);
-    duck.rotation.set(0,duckHeading,.012*Math.sin(t*2.1),'YXZ');
-    duckHead.rotation.y=.13*Math.sin(t*.75);duckHead.rotation.z=.025*Math.sin(t*1.6);
-    duckWake.forEach(({ring,wash},j)=>{
-      const age=(t/2.25+j/3)%1,[x,z,yaw]=duckPath(t-2.25*age);
-      ring.position.set(x,-.016,z);ring.rotation.y=yaw;ring.scale.set(1+.48*age,1,1+1.1*age);
-      wash.opacity=duckAmount*.42*Math.sin(Math.PI*age);
-    });
+    for(const bird of ducks){
+      const {body,head,phase,duckWake}=bird;
+      const [x,z,heading]=duckPath(bird,t);
+      body.position.set(x,-.024+.004*Math.sin(t*2.8+phase),z);
+      body.rotation.set(0,heading,.012*Math.sin(t*2.1+phase),'YXZ');
+      head.rotation.y=.13*Math.sin(t*.75+phase);head.rotation.z=.025*Math.sin(t*1.6+phase);
+      duckWake.forEach(({ring,wash},j)=>{
+        const age=(t/2.25+j/3+(phase+1)*.13)%1,[rx,rz,yaw]=duckPath(bird,t-2.25*age);
+        ring.position.set(rx,-.016,rz);ring.rotation.y=yaw;
+        ring.scale.set(body.scale.x*(1+.48*age),1,body.scale.x*(1+1.1*age));
+        wash.opacity=duckAmount*.42*Math.sin(Math.PI*age);
+      });
+    }
     moveLark(t);
     fishes.forEach(({g,tail,shadow,i})=>{
       const [x,z]=shoalPoint(i,t),[nx,nz]=shoalPoint(i,t+.055);

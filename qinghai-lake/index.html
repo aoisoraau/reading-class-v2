@@ -1,25 +1,29 @@
 <!doctype html>
-<html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>青海湖畔 · 取景與分鏡</title>
+<html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>夢幻般的青海湖</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font:16px/1.5 system-ui,"PingFang HK","Microsoft JhengHei",sans-serif;color:#342e24;background:#34463e}.lake-app{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden;background:#7b9387 url("views/overview.jpg?v=fieldstudy1") center/cover}.lake-app::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 60px #211e1619}.sceneview,.sceneview canvas,.sceneview img{position:absolute;inset:0;width:100%;height:100%;display:block}.sceneview canvas{touch-action:none;opacity:0;transition:opacity .22s ease-out}.sceneview canvas.ready{opacity:1}@media(prefers-reduced-motion:reduce){.sceneview canvas{transition:none}}.sceneview img{object-fit:cover;background:#24332f}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font:16px/1.5 system-ui,"PingFang HK","Microsoft JhengHei",sans-serif;color:#342e24;background:#34463e}.lake-app{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden;background:#7b9387 url("views/overview.jpg?v=pan-field2") center/cover}.lake-app::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 60px #211e1619}.sceneview,.sceneview canvas,.sceneview img{position:absolute;inset:0;width:100%;height:100%;display:block}.sceneview canvas{touch-action:none;opacity:0;transition:opacity .22s ease-out}.sceneview canvas.ready{opacity:1}@media(prefers-reduced-motion:reduce){.sceneview canvas{transition:none}}.sceneview img{object-fit:cover;background:#24332f}
+@font-face{font-family:LakeMing;src:local("MingLiU"),local("細明體"),local("MingLiU_HKSCS"),url("vendor/lake-title-light.ttf") format("truetype");font-weight:300;font-style:normal;font-display:swap}
+.scene-word{position:absolute;z-index:2;max-width:calc(100% - 16px);transform:translateX(-50%);margin:0;opacity:0;color:#fff;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap;font:500 clamp(19px,3vw,32px)/1.5 "Songti TC","PMingLiU",serif;letter-spacing:.05em;text-shadow:0 1px 2px #18252b,0 0 5px #162628,0 2px 8px #203234;transition:opacity .24s ease}.scene-word.visible{opacity:1}@media(prefers-reduced-motion:reduce){.scene-word{transition:none}}
+.lake-title{position:absolute;z-index:2;top:calc(max(var(--pad),env(safe-area-inset-top)) + 2px);left:50%;transform:translateX(-50%);margin:0;padding-left:.11em;white-space:nowrap;color:#fff;font:300 clamp(25px,3.8vw,48px)/1.22 LakeMing,"Songti TC",serif;letter-spacing:.11em;text-shadow:0 1px 2px #1f2937,0 2px 7px #253442cc;pointer-events:none;user-select:none;-webkit-user-select:none}
+@media(max-width:620px){.lake-title{top:calc(max(var(--pad),env(safe-area-inset-top)) + 47px);font-size:clamp(22px,5.5vw,29px)}}
 :root{--paper:#f0e5cce8;--ink:#372f22;--brass:#b8945e;--pad:clamp(10px,2vw,24px)}
-button,a,textarea{font:inherit}button{color:var(--ink);cursor:pointer;touch-action:manipulation}button:disabled{opacity:.47;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ecae43;outline-offset:2px}button[hidden],[hidden]{display:none!important}.icon{width:25px;height:25px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}.paper,.control,.landmarks,.capture{background-color:var(--paper);background-image:repeating-linear-gradient(166deg,#fff3 0 1px,transparent 1px 5px),linear-gradient(108deg,#fff5,transparent 65%);border:1px solid #79664190;box-shadow:0 3px 13px #251d172b,inset 0 0 0 1px #fff4}.control,.landmarks button,.capture,.row-action{min-width:44px;min-height:44px;display:inline-flex;justify-content:center;align-items:center}.control{border-radius:50%;padding:8px}.control:hover,.landmarks button:hover,.row-action:hover{background-color:#ffefd1}.control[aria-pressed=true],.capture{background-color:#3d493c;color:#fff0c9}.tools,.corner,.lens,.dock,.board,.notice{position:absolute;z-index:2}.tools,.corner,.lens,.dock{display:flex;align-items:center;gap:6px}.tools{top:max(var(--pad),env(safe-area-inset-top));left:max(var(--pad),env(safe-area-inset-left))}.corner{top:max(var(--pad),env(safe-area-inset-top));right:max(var(--pad),env(safe-area-inset-right))}.lens{right:max(var(--pad),env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));flex-direction:column;gap:3px}.lens output{background:#312c21c7;color:#fff1d8;border-radius:10px;padding:0 7px;font-size:.8rem}.dock{bottom:max(var(--pad),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:10px;max-width:calc(100% - 16px)}.landmarks{display:flex;border-radius:17px;padding:3px 5px}.landmarks button{background:transparent;border:0;border-radius:12px;flex-direction:column;gap:1px;padding:4px 10px;white-space:nowrap;font-size:.85rem}.landmarks button[aria-pressed=true]{background:#3f5042;color:#fff0cc}.landmarks .icon{width:25px;height:25px}.capture{width:58px;height:58px;flex:none;border:2px solid #ebd4a0;border-radius:50%;box-shadow:0 0 0 2px #5c5339,0 3px 13px #241e18a6}.capture:disabled{opacity:.78}.capture .icon{width:29px;height:29px}.counter{font-size:.8rem;font-weight:600}.board-toggle{border-radius:24px;padding:5px 12px;gap:6px}.board{top:max(var(--pad),env(safe-area-inset-top));right:max(var(--pad),env(safe-area-inset-right));width:min(375px,calc(100% - 20px));max-height:calc(100% - 2 * var(--pad));overflow:auto;overscroll-behavior:contain;border-radius:15px;padding:13px 15px;background-color:#f3e9d3f7;z-index:5}.board header,.slot,.group,.board footer{display:flex;align-items:center;gap:6px}.board header{justify-content:space-between}.board h2,.board h3{font-family:"Songti HK","PMingLiU",serif;letter-spacing:.05em;margin:0}.board h2{font-size:1.45rem}.board p{margin:4px 0 8px}.board .sub{font-size:.85rem;color:#5b5342}.row-action{border:0;background:transparent;border-radius:8px;padding:3px}.row-action .icon{width:20px;height:20px}.slot{min-height:54px;border-bottom:1px solid #a99c7e80}.slot img{width:47px;height:36px;object-fit:contain;background:#d5d1b9;border-radius:4px}.slot>span{flex:1;font-size:.93rem}.slot small{font-size:.75rem}.slot .group{gap:0}.slot.empty{color:#746a58}.board label{display:block;margin-top:8px}.board textarea{width:100%;resize:vertical;min-height:44px;max-height:115px;padding:6px 9px;border:1px solid #9e947b;border-radius:6px;background:#fff9e8}.board label.oral{display:flex;align-items:center;gap:7px;min-height:44px;margin:0}.oral input{width:20px;height:20px}.read{min-height:44px;background:#344b3f;color:#fff1ce;border:0;border-radius:7px;padding:8px 12px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none}.board footer{margin-top:8px;justify-content:space-between}.board footer small{color:#625846}.board ul{padding-left:1.25em}.board li+li{margin-top:6px}.board .after{margin-top:12px}.notice{left:50%;transform:translateX(-50%);bottom:calc(82px + var(--pad));width:max-content;max-width:80%;background:#302e24e6;border-radius:8px;color:#fff1d4;padding:6px 12px;text-align:center;font-size:.9rem}.notice:empty{display:none}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+button,a,textarea{font:inherit}button{color:var(--ink);cursor:pointer;touch-action:manipulation}button:disabled{opacity:.47;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ecae43;outline-offset:2px}button[hidden],[hidden]{display:none!important}.icon{width:25px;height:25px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}.paper,.control,.landmarks,.capture{background-color:var(--paper);background-image:repeating-linear-gradient(166deg,#fff3 0 1px,transparent 1px 5px),linear-gradient(108deg,#fff5,transparent 65%);border:1px solid #79664190;box-shadow:0 3px 13px #251d172b,inset 0 0 0 1px #fff4}.control,.landmarks button,.capture,.row-action{min-width:44px;min-height:44px;display:inline-flex;justify-content:center;align-items:center}.control{border-radius:50%;padding:8px}.control:hover,.landmarks button:hover,.row-action:hover{background-color:#ffefd1}.control[aria-pressed=true],.capture{background-color:#3d493c;color:#fff0c9}.tools,.corner,.lens,.dock,.board,.notice{position:absolute;z-index:2}.tools,.corner,.lens,.dock{display:flex;align-items:center;gap:6px}.tools{top:max(var(--pad),env(safe-area-inset-top));left:max(var(--pad),env(safe-area-inset-left))}.corner{top:max(var(--pad),env(safe-area-inset-top));right:max(var(--pad),env(safe-area-inset-right))}.lens{right:max(var(--pad),env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));flex-direction:column;gap:3px}.lens output{background:#312c21c7;color:#fff1d8;border-radius:10px;padding:0 7px;font-size:.8rem}.dock{bottom:max(var(--pad),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:10px;max-width:calc(100% - 16px)}.landmarks{display:flex;border-radius:17px;padding:3px 5px}.landmarks button{background:transparent;border:0;border-radius:12px;flex-direction:column;gap:1px;padding:4px 10px;white-space:nowrap;font-size:.85rem}.landmarks button[aria-pressed=true]{background:#3f5042;color:#fff0cc}.landmarks .icon{width:25px;height:25px}.capture{width:58px;height:58px;flex:none;border:2px solid #ebd4a0;border-radius:50%;box-shadow:0 0 0 2px #5c5339,0 3px 13px #241e18a6}.capture:disabled{opacity:.78}.capture .icon{width:29px;height:29px}.counter{font-size:.8rem;font-weight:600}.board-toggle{border-radius:24px;padding:5px 12px;gap:6px}.board{top:max(var(--pad),env(safe-area-inset-top));right:max(var(--pad),env(safe-area-inset-right));width:min(375px,calc(100% - 20px));max-height:calc(100% - 2 * var(--pad));overflow:auto;overscroll-behavior:contain;border-radius:15px;padding:13px 15px;background-color:#f3e9d3f7;z-index:5}.board header,.slot,.group,.board footer{display:flex;align-items:center;gap:6px}.board header{justify-content:space-between}.board h2,.board h3{font-family:"Songti HK","PMingLiU",serif;letter-spacing:.05em;margin:0}.board h2{font-size:1.45rem}.board p{margin:4px 0 8px}.board .sub{font-size:.85rem;color:#5b5342}.row-action{border:0;background:transparent;border-radius:8px;padding:3px}.row-action .icon{width:20px;height:20px}.slot{min-height:54px;border-bottom:1px solid #a99c7e80}.slot img{width:47px;height:36px;object-fit:contain;background:#d5d1b9;border-radius:4px}.slot>span{flex:1;font-size:.93rem}.slot small{font-size:.75rem}.slot .group{gap:0}.slot.empty{color:#746a58}.board label{display:block;margin-top:8px}.board label.oral{display:flex;align-items:center;gap:7px;min-height:44px;margin:0}.oral input{width:20px;height:20px}.board footer{margin-top:8px;justify-content:space-between}.board footer small{color:#625846}.notice{left:50%;transform:translateX(-50%);bottom:calc(82px + var(--pad));width:max-content;max-width:80%;background:#302e24e6;border-radius:8px;color:#fff1d4;padding:6px 12px;text-align:center;font-size:.9rem}.notice:empty{display:none}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media(max-width:620px){.landmarks button{padding:4px 6px}.dock{gap:7px}.landmarks{padding:3px}.capture{width:47px;height:47px}.board{max-height:calc(100% - 20px)}}
 @media(max-width:405px){.landmarks button{font-size:.73rem;padding:4px 2px}.dock{gap:4px}.capture{width:44px;height:44px}}
 @media(max-width:344px){.dock{flex-direction:column-reverse}.lens{bottom:158px}.notice{bottom:134px}}
-#musicToggle[aria-pressed=false] .icon:last-child,#musicToggle[aria-pressed=true] .icon:first-child{display:none}.walk{position:absolute;z-index:2;bottom:calc(90px + env(safe-area-inset-bottom));left:max(var(--pad),env(safe-area-inset-left));display:grid;gap:6px}.walk button{-webkit-touch-callout:none;min-width:76px;min-height:52px;gap:5px;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}.walk button[aria-pressed=true]{background:#344f40;color:#fff2cb}.walk .icon{width:24px;height:24px}.walk span{font-size:.84rem}.sceneview img.walk-previous{pointer-events:none;z-index:1}.walk button:disabled{opacity:.57}@media(max-height:430px){.walk{bottom:71px;gap:2px}}#fallback{touch-action:none}.sceneview{touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize}.sceneview:focus-visible{outline:2px solid #f7eac2;outline-offset:-3px}.sceneview #stillLens,.sceneview #shoalClip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.sceneview #stillLens{opacity:1}.sceneview #shoalClip{object-fit:cover}.sceneview img{pointer-events:none}</style></head><body><main class="lake-app" id="page" aria-label="青海湖畔取景">
-<div class="sceneview" id="sceneview" tabindex="0" role="region" aria-label="取景：上下拖動調整視線，以滾輪或雙指開合調整遠近"><canvas id="world" aria-label="青海湖畔立體油畫。沿湖岸前行或後退，並選擇仰望、俯看、遠望或近看。"></canvas><img id="fallback" draggable="false" hidden alt="青海湖景物油畫"><video id="shoalClip" muted playsinline loop hidden></video><canvas id="stillLens" aria-hidden="true" hidden></canvas></div>
+#musicToggle[aria-pressed=false] .icon:last-child,#musicToggle[aria-pressed=true] .icon:first-child{display:none}.walk{position:absolute;z-index:2;bottom:calc(90px + env(safe-area-inset-bottom));left:max(var(--pad),env(safe-area-inset-left));display:grid;gap:6px}.walk button{-webkit-touch-callout:none;min-width:76px;min-height:52px;gap:5px;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}.walk button[aria-pressed=true]{background:#344f40;color:#fff2cb}.walk .icon{width:24px;height:24px}.walk span{font-size:.84rem}.sceneview img.walk-previous{pointer-events:none;z-index:1}.walk button:disabled{opacity:.57}@media(max-height:430px){.walk{bottom:71px;gap:2px}}#fallback{touch-action:none}.sceneview{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.sceneview:focus-visible{outline:2px solid #f7eac2;outline-offset:-3px}.sceneview #stillLens,.sceneview #shoalClip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.sceneview #stillLens{opacity:1}.sceneview #shoalClip{object-fit:cover}.sceneview img{pointer-events:none}</style></head><body><main class="lake-app" id="page" aria-label="青海湖畔取景">
+<div class="sceneview" id="sceneview" tabindex="0" role="region" aria-label="取景：輕點景物顯示課文詞語，左右或上下拖動轉向，以滾輪或雙指開合調整遠近"><canvas id="world" aria-label="青海湖畔立體油畫。沿湖岸前行或後退，並選擇仰望、俯看、遠望或近看。"></canvas><img id="fallback" draggable="false" hidden alt="青海湖景物油畫"><video id="shoalClip" muted playsinline loop hidden></video><canvas id="stillLens" aria-hidden="true" hidden></canvas></div>
+<output id="sceneWord" class="scene-word" aria-live="polite"></output>
+<h1 class="lake-title">夢幻般的青海湖</h1>
 <nav class="tools" aria-label="播放控制"><button class="control" id="motionToggle" aria-pressed="false"></button><button class="control" id="musicToggle" aria-label="播放背景音樂" title="播放背景音樂" aria-pressed="false" disabled></button></nav>
 <div class="corner"><button class="control" id="fullScreenToggle" hidden></button><button id="boardToggle" class="control board-toggle" aria-expanded="false" aria-controls="board"><span id="count" class="counter">0/3</span></button></div>
 <div class="lens" aria-label="鏡頭控制"><button class="control" id="resetView"></button></div>
 <div class="walk" role="group" aria-label="沿湖岸步行"><button class="control" id="walkForward"></button><button class="control" id="walkBackward"></button></div><div class="dock"><nav class="landmarks" id="presets" aria-label="觀察角度"></nav><button class="capture" id="pickView" disabled></button></div>
 <div class="notice" id="notice" role="status"></div><div class="sr" id="looking" aria-live="polite"></div>
-<section class="board paper" id="board" aria-labelledby="boardTitle" hidden><header><h2 id="boardTitle">本組分鏡</h2><button class="row-action" id="boardClose"></button></header><p class="sub">選取三個觀察角度，排序並說明原因。</p><div id="order"></div>
-<label for="reason">取景次序的原因</label><textarea id="reason" rows="2"></textarea><label class="oral"><input id="oral" type="checkbox">本組已口頭說明原因</label>
-<p class="sub" id="progressHint" aria-live="polite"></p><button id="read" class="read" aria-describedby="progressHint">看看作者怎樣寫</button>
-<section id="after" class="after" hidden><h3>《夢幻般的青海湖》</h3><p>課本第 38 至 40 頁</p><a class="read" href="https://www.mers.hk/login/student/index.php" rel="noopener noreferrer" target="_blank">開啟學生電子書平台 ↗</a><ul><li>從第三、四段哪些詞句可以看出作者的視線方向？</li><li>第六段的視線如何轉變？與本組的分鏡有何不同？</li><li>作者為何接著描寫腳下的魚兒？如果把魚兒放在第一鏡，讀者的感受會有何不同？</li></ul></section>
+<section class="board paper" id="board" aria-labelledby="boardTitle" hidden><header><h2 id="boardTitle">本組分鏡</h2><button class="row-action" id="boardClose"></button></header><p class="sub">選取三個鏡頭，排好次序，並口頭說明選擇這些角度和次序的原因。</p><div id="order"></div>
+<label class="oral"><input id="oral" type="checkbox">本組已口頭說明原因</label>
 <details id="legacy" hidden><summary>舊分鏡</summary><div id="legacyShots"></div><p id="legacyReason"></p><small id="legacyOral"></small></details><footer><small id="saved" role="status"></small><button class="row-action" id="newGroup"></button></footer></section></main>
-<script src="scene.js?v=fieldstudy1"></script><script src="lens-controls.js?v=1"></script><script src="fallback-lens.js?v=1"></script><script>
+<script src="scene.js?v=pan-field2"></script><script src="lens-controls.js?v=3"></script><script src="scene-words.js?v=1"></script><script src="fallback-lens.js?v=3"></script><script>
 'use strict';
 const pictures=["views/up.jpg","views/down.jpg","views/far.jpg","views/near.jpg"];
 const el=id=>document.getElementById(id);
@@ -43,16 +47,16 @@ function tool(id,k,label){const b=el(id);b.innerHTML=icon(k);b.title=label;b.set
 tool('boardClose','close','收起分鏡');tool('newGroup','newGroup','開始新一組');tool('resetView','reset','返回湖邊全景');tool('pickView','frame','選取目前鏡頭');tool('musicToggle','mute','播放背景音樂');el('musicToggle').insertAdjacentHTML('beforeend',icon('sound'));
 el('boardToggle').insertAdjacentHTML('afterbegin',icon('board'));el('presets').innerHTML=scenes.map(([key,name,label],i)=>'<button data-id="'+i+'" title="'+label+'" aria-label="'+label+'" aria-pressed="false">'+icon(key)+'<span>'+name+'</span></button>').join('');
 strokes.walkForward='M7 15q-4-4-3-8 1-5 4-2 3 4 2 8zM6 18l4-2 2 4-4 2zM15 9l4-5 4 5m-4-5v12';strokes.walkBackward='M7 15q-4-4-3-8 1-5 4-2 3 4 2 8zM6 18l4-2 2 4-4 2zM15 15l4 5 4-5m-4 5V8';for(const [id,label] of [['walkForward','前行'],['walkBackward','後退']]){tool(id,id,label+'一步，按住可連續步行');el(id).insertAdjacentHTML('beforeend','<span>'+label+'</span>');el(id).setAttribute('aria-pressed','false');el(id).disabled=true}
-const storageKey='qinghai-before-reading-fixed-v2';let choice=[],snapshots={},current=-1,zoom=1,opened=false,engine=null,still=false,noticeTimer;
+const storageKey='qinghai-before-reading-fixed-v2';let choice=[],snapshots={},current=-1,zoom=1,previousReason,engine=null,still=false,noticeTimer;
 const CUSTOM=-2, opticsStart=window.QinghaiScene.opening;
 let stillOptics={...opticsStart},fallbackLens=null,manualReady=false,stillPlaying=!matchMedia("(prefers-reduced-motion: reduce)").matches;
 function liveOptics(){return still?stillOptics:(engine?.getOptics()||opticsStart)}
 function stationNow(){return still?station:(engine?.getPosition()||0)}
-function paintingURL(src){return src.startsWith("views/")?src+"?v=fieldstudy1":src}
-function nameFor(key){if(scenes[key])return scenes[key][1];const p=snapshots[key]?.pose?.pitch;return p>.09?"自選仰望":p<-.20?"自選俯看":"自選平望"}
-function chosenKey(){if(current!==CUSTOM)return choice.includes(current)?current:null;const pose=liveOptics(),s=stationNow();return choice.find(k=>k>=4&&snapshots[k]?.pose&&Math.abs(snapshots[k].pose.pitch-pose.pitch)<.001&&Math.abs(snapshots[k].pose.fov-pose.fov)<.04&&Math.abs(snapshots[k].pose.station-s)<.025)??null}
+function paintingURL(src){return src.startsWith("views/")?src+"?v=pan-field2":src}
+function nameFor(key){if(scenes[key])return scenes[key][1];const pose=snapshots[key]?.pose||{},side=pose.yaw>.20?"右方":pose.yaw<-.20?"左方":"自選";return side+(pose.pitch>.09?"仰望":pose.pitch<-.20?"俯看":"平望")}
+function chosenKey(){if(current!==CUSTOM)return choice.includes(current)?current:null;const pose=liveOptics(),s=stationNow();return choice.find(k=>k>=4&&snapshots[k]?.pose&&Math.abs(snapshots[k].pose.pitch-pose.pitch)<.001&&Math.abs(snapshots[k].pose.fov-pose.fov)<.04&&Math.abs((snapshots[k].pose.yaw||0)-(pose.yaw||0))<.001&&Math.abs(snapshots[k].pose.station-s)<.025)??null}
 function valid(v){return v&&typeof v.src==='string'&&v.src.length<80000&&(/^views\/(?:(?:front|back)(?:-mid)?\/)?(?:up|down|far|near)\.jpg$/.test(v.src)||/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v.src))&&Number.isFinite(v.zoom)&&v.zoom>0}
-try{const s=JSON.parse(localStorage.getItem(storageKey));if(s){choice=[...new Set((Array.isArray(s.choice)?s.choice:[]).filter(i=>Number.isInteger(i)&&(scenes[i]||(i>=4&&valid(s.snapshots?.[i])&&Number.isFinite(s.snapshots[i].pose?.pitch)&&Number.isFinite(s.snapshots[i].pose?.fov)&&Number.isFinite(s.snapshots[i].pose?.station)))))].slice(0,3);for(const i of choice)if(valid(s.snapshots?.[i]))snapshots[i]=s.snapshots[i];el('reason').value=typeof s.reason==='string'?s.reason:'';el('oral').checked=s.oral===true;opened=s.opened===true}}catch{}
+try{const s=JSON.parse(localStorage.getItem(storageKey));if(s){choice=[...new Set((Array.isArray(s.choice)?s.choice:[]).filter(i=>Number.isInteger(i)&&(scenes[i]||(i>=4&&valid(s.snapshots?.[i])&&Number.isFinite(s.snapshots[i].pose?.pitch)&&Number.isFinite(s.snapshots[i].pose?.fov)&&Number.isFinite(s.snapshots[i].pose?.station)))))].slice(0,3);for(const i of choice)if(valid(s.snapshots?.[i]))snapshots[i]=s.snapshots[i];previousReason=typeof s.reason==='string'?s.reason:undefined;el('oral').checked=choice.length===3&&s.oral===true}}catch{}
 function restoreLegacy(){
   let original;try{original=JSON.parse(localStorage.getItem('qinghai-before-reading-v1'))}catch{return}
   if(!original)return;
@@ -73,9 +77,9 @@ function restoreLegacy(){
 }
 restoreLegacy();
 function say(msg){clearTimeout(noticeTimer);el('notice').textContent=msg;if(msg)noticeTimer=setTimeout(()=>el('notice').textContent='',3400)}
-function progress(){const n=3-choice.length,why=el('oral').checked||Boolean(el('reason').value.trim());el('read').disabled=Boolean(n)||!why;el('progressHint').textContent=[n?'尚欠 '+n+' 個鏡頭':'',!why?'請口頭或書面說明原因':''].filter(Boolean).join('，');if(el('read').disabled)opened=false;el('after').hidden=!opened}
-function save(){progress();try{localStorage.setItem(storageKey,JSON.stringify({choice,snapshots,reason:el('reason').value,oral:el('oral').checked,opened}));el('saved').textContent='已儲存在此裝置'}catch{el('saved').textContent='此裝置未能儲存'}}
-function showBoard(open){if(open)interruptWalk();el('board').hidden=!open;el('boardToggle').setAttribute('aria-expanded',String(open));(open?el('boardClose'):el('boardToggle')).focus({preventScroll:true})}
+function progress(){const oral=el('oral');oral.disabled=choice.length!==3;if(oral.disabled)oral.checked=false}
+function save(){progress();try{localStorage.setItem(storageKey,JSON.stringify({choice,snapshots,reason:previousReason,oral:el('oral').checked}));el('saved').textContent='已儲存在此裝置'}catch{el('saved').textContent='此裝置未能儲存'}}
+function showBoard(open){if(open){wordOverlay.clear();interruptWalk();}el('board').hidden=!open;el('boardToggle').setAttribute('aria-expanded',String(open));(open?el('boardClose'):el('boardToggle')).focus({preventScroll:true})}
 function refresh(){el('count').textContent=choice.length+'/3';const label='檢視及編排分鏡，已選 '+choice.length+' 個鏡頭';el('boardToggle').title=label;el('boardToggle').setAttribute('aria-label',label);el('order').innerHTML=[0,1,2].map(n=>{const i=choice[n],num='第'+['一','二','三'][n]+'鏡';if(i===undefined)return '<div class="slot empty"><small>'+num+'</small>　尚未取景</div>';const name=nameFor(i),shot=snapshots[i];return '<div class="slot"><img src="'+paintingURL(shot?.src||pictures[i])+'" alt="'+name+'取景"><span><small>'+num+'</small><br>'+name+'</span><div class="group">'+[[-1,'up','前移',n===0],[1,'down','後移',n===choice.length-1],[0,'remove','移除',false]].map(([d,k,l,disabled])=>'<button class="row-action" data-dir="'+d+'" data-n="'+n+'" aria-label="'+l+name+'" title="'+l+name+'" '+(disabled?'disabled':'')+'>'+icon(k)+'</button>').join('')+'</div></div>'}).join('');syncCapture();progress()}
 function syncCapture(){
   const selected=chosenKey()!==null;
@@ -100,16 +104,27 @@ function fallback(){
   const poster=el('fallback');poster.src=paintingURL(stationPhoto(-1));poster.style.objectFit='cover';
   stillOptics={...opticsStart};updateView(null);paintPosition();initStillWalk();
 }
-function applyManual(pitch,fov){
+function applyManual(pitch,fov,yaw=liveOptics().yaw||0){
+  wordOverlay.clear();
   if(!el('board').hidden)return;
   if(still){
-    stillOptics=window.QinghaiScene.limitOptics(pitch,fov);
+    stillOptics=window.QinghaiScene.limitOptics(pitch,fov,yaw);
     updateView('custom');paintPosition();
-  }else engine?.setOptics(pitch,fov);
+  }else engine?.setOptics(pitch,fov,yaw);
 }
-window.bindQinghaiLens(el('sceneview'),liveOptics,applyManual);
+const wordOverlay=window.bindLakeWords(el('sceneview'),el('sceneWord'),()=>{
+  if(!el('board').hidden)return null;
+  if(!still)return engine?{native:engine}:null;
+  const manual=current===CUSTOM,video=el('shoalClip');
+  if(manual&&!manualReady)return null;
+  const top=stillLayers[0],picture=top&&Number(top.style.opacity)>=.5&&top.complete?top:el('fallback');
+  const image=manual?el('stillLens'):(!video.hidden&&video.readyState>=2?video:picture);
+  return {manual,image,video,pose:stillOptics,station:stationMeters[nearestStation()+2]};
+});
+window.bindQinghaiLens(el('sceneview'),liveOptics,applyManual,wordOverlay.reveal);
 el('sceneview').addEventListener('keydown',event=>{
-  const {pitch,fov}=liveOptics();
+  const {pitch,fov,yaw=0}=liveOptics();
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();applyManual(pitch,fov,yaw+(event.key==='ArrowRight'?1:-1)*Math.PI/36)}
   if(event.key==='PageUp'||event.key==='PageDown'){event.preventDefault();applyManual(pitch+(event.key==='PageUp'?.045:-.045),fov)}
   if(['+','=','-','_'].includes(event.key)){event.preventDefault();applyManual(pitch,fov*(event.key==='-'||event.key==='_'?1.08:1/1.08))}
 });
@@ -122,6 +137,7 @@ const walkedButton=d=>el(d>0?'walkForward':'walkBackward');
 const stillLayers=[];
 let photoCurrent=-1,clipEpoch=0;
 function walkState({moving=false,direction=0,canForward=true,canBackward=true}={}){
+  if(moving)wordOverlay.clear();
   if(current===CUSTOM)syncCapture();
   for(const [d,allowed] of [[1,canForward],[-1,canBackward]]){
     const button=walkedButton(d);button.disabled=!allowed;button.setAttribute('aria-pressed',String(moving&&direction===d));
@@ -181,13 +197,13 @@ function drawStillImage(ctx,img,w,h,alpha){
 }
 function syncClip(){
   const video=el('shoalClip'),manual=current===CUSTOM;
-  const eligible=station>=4.53&&(current===1||current===3||(manual&&stillOptics.pitch<-.16));
+  const eligible=station>=4.53&&(current===1||current===3||(manual&&Math.abs(stillOptics.yaw||0)<.45&&stillOptics.pitch<-.16));
   if(!eligible){
     if(video.dataset.shot){clipEpoch++;video.pause();video.hidden=true;delete video.dataset.shot;delete video.dataset.view}
     el('motionToggle').hidden=true;return;
   }
   const name=manual?(stillOptics.fov<=26?'near':'down'):scenes[current][0];
-  const src='views/front/'+name+'-shoal.mp4';
+  const src='views/front/'+name+'-shoal.mp4?v=pan-field2';
   el('motionToggle').hidden=false;motion(stillPlaying);
   if(video.dataset.shot===src){video.hidden=manual||video.readyState<2;return}
   const epoch=++clipEpoch;
@@ -247,14 +263,21 @@ motion(false);refresh();save();try{engine=window.QinghaiScene.mount(el('world'),
 el('motionToggle').onclick=()=>{if(!still){engine?.setMotionPlaying(el('motionToggle').getAttribute('aria-pressed')!=='true');return}stillPlaying=!stillPlaying;motion(stillPlaying);const v=el('shoalClip');if(stillPlaying)v.play().catch(()=>{});else v.pause();if(current===CUSTOM)fallbackLens?.update({station,...stillOptics})};
 el('presets').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
+  wordOverlay.clear();
   const i=Number(b.dataset.id),id=scenes[i][0];
-  if(still){stillOptics={...window.QinghaiScene.shots[id]};updateView(id);el('fallback').alt=scenes[i][1];paintPosition()}
+  if(still){stillOptics={...window.QinghaiScene.shots[id],yaw:stillOptics.yaw||0};updateView(Math.abs(stillOptics.yaw)>.0001?'custom':id);el('fallback').alt=scenes[i][1];paintPosition()}
   else engine?.lookAt(id);
 };
 function resetView(){
+  wordOverlay.clear();
   if(still){stillOptics={...opticsStart};updateView(null);paintPosition()}else engine?.reset();
 }
-el('resetView').onclick=resetView;
+const resetButton=el('resetView');
+resetButton.style.touchAction='manipulation';
+resetButton.addEventListener('pointerup',event=>{
+  if(event.pointerType==='touch' && resetButton.contains(document.elementFromPoint(event.clientX,event.clientY)))resetView();
+});
+resetButton.onclick=resetView;
 el('pickView').onclick=()=>{
   if(current===-1)return;
   const selected=chosenKey();
@@ -269,9 +292,9 @@ el('pickView').onclick=()=>{
   refresh();save();
 };
 el('boardToggle').onclick=()=>showBoard(true);el('boardClose').onclick=()=>showBoard(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('board').hidden)showBoard(false)});
-el('order').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=Number(b.dataset.n),d=Number(b.dataset.dir);if(!d){delete snapshots[choice[n]];choice.splice(n,1)}else if(n+d>=0&&n+d<choice.length)[choice[n],choice[n+d]]=[choice[n+d],choice[n]];refresh();save();(el('order').querySelector('[data-n="'+Math.min(choice.length-1,n+d)+'"]:not(:disabled)')||el('boardClose')).focus({preventScroll:true})};
-el('reason').oninput=el('oral').onchange=save;el('read').onclick=()=>{if(el('read').disabled)return;opened=true;save();el('after').scrollIntoView({block:'nearest'})};
-el('newGroup').onclick=()=>{if(!confirm('開始新一組並清除本組的分鏡和原因？'))return;choice=[];snapshots={};opened=false;el('reason').value='';el('oral').checked=false;stopWalk();station=0;if(still)settleStill();engine?.resetPosition?.();resetView();refresh();save();showBoard(false);say('已開始新一組')};
+el('order').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=Number(b.dataset.n),d=Number(b.dataset.dir);el('oral').checked=false;if(!d){delete snapshots[choice[n]];choice.splice(n,1)}else if(n+d>=0&&n+d<choice.length)[choice[n],choice[n+d]]=[choice[n+d],choice[n]];refresh();save();(el('order').querySelector('[data-n="'+Math.min(choice.length-1,n+d)+'"]:not(:disabled)')||el('boardClose')).focus({preventScroll:true})};
+el('oral').onchange=save;
+el('newGroup').onclick=()=>{if(!confirm('開始新一組並清除本組的分鏡和原因？'))return;choice=[];snapshots={};previousReason=undefined;el('oral').checked=false;stopWalk();station=0;if(still)settleStill();engine?.resetPosition?.();resetView();refresh();save();showBoard(false);say('已開始新一組')};
 const fullScreenButton=el('fullScreenToggle');
 const fullScreenPage=el('page');
 const enterScreen=fullScreenPage.requestFullscreen||fullScreenPage.webkitRequestFullscreen;

@@ -1,12 +1,14 @@
 /* Qinghai Lake, an original fixed-viewpoint landscape. */
 (() => {
   const engine = new URL('vendor/three.module.js', document.currentScript.src).href;
-  const meadowURL=new URL("meadow.js?v=fieldstudy1",document.currentScript.src).href;
-  const wildlifeURL=new URL("wildlife.js?v=fieldstudy1",document.currentScript.src).href;
+  const subjectURL=new URL('subject-picker.js?v=subject1',document.currentScript.src).href;
+  const animalPickerURL=new URL('wildlife-picking.js?v=subject1',document.currentScript.src).href;
+  const meadowURL=new URL("meadow.js?v=pan-field2",document.currentScript.src).href;
+  const wildlifeURL=new URL("wildlife.js?v=shore-birds2",document.currentScript.src).href;
   const finishURL=new URL("oil-finish.js",document.currentScript.src).href;
   const shoreURL=new URL("meadow-vista.jpg",document.currentScript.src).href;
   const bedURL=new URL("lakebed-paint.jpg",document.currentScript.src).href;
-  const ridgeURL=new URL("ridge-profile.js",document.currentScript.src).href;
+  const ridgeURL=new URL("ridge-profile.js?v=pan-basin2",document.currentScript.src).href;
   const rockURL=new URL("mountain-paint.jpg",document.currentScript.src).href;
   const skyURL=new URL("lake-sky.jpg",document.currentScript.src).href;
   const cloudURL=new URL("upper-cloud-oil.jpg",document.currentScript.src).href;
@@ -22,13 +24,13 @@
     const left=bankAt(za),right=bankAt(zb),edge=left+(right-left)*(z-za)*2-.42;
     return .18+.07*(edge-x)/(edge+47);
   }
-  const opening={pitch:-.152,fov:46};
+  const opening={pitch:-.152,fov:46,yaw:0};
   const shots=Object.freeze({
     up:{pitch:.23,fov:45},down:{pitch:-.46,fov:56},
     far:{pitch:.012,fov:22},near:{pitch:-.39,fov:24}
   });
-  function limitOptics(pitch,fov){
-    return {pitch:clamp(pitch,-.78,.58),fov:clamp(fov,18,62)};
+  function limitOptics(pitch,fov,yaw=0){
+    return {pitch:clamp(pitch,-.78,.58),fov:clamp(fov,18,62),yaw:clamp(yaw,-Math.PI/3,Math.PI/3)};
   }
   function mount(canvas, options={}) {
     const listeners=[];
@@ -98,19 +100,26 @@
       const sway=.027*Math.sin(gait)*amount,heel=.027*(.5-.5*Math.cos(2*gait))*amount;
       const x=startX+distance*forwardX+sway*Math.cos(azimuth),z=startZ+distance*forwardZ+sway*Math.sin(azimuth);
       camera.position.set(x,groundAt(x,z)+1.64+heel,z);
-      camera.rotation.set(view.pitch,-azimuth,0,'YXZ');
+      camera.rotation.set(view.pitch,-azimuth-(view.yaw||0),0,'YXZ');
       camera.fov=view.fov;camera.updateProjectionMatrix();
     }
     function aim(id){
       if(!Object.hasOwn(shots,id))return;
-      view=shots[id];options.onLook?.(id);
+      view={...shots[id],yaw:view.yaw||0};
+      options.onLook?.(Math.abs(view.yaw)>.0001?'custom':id);
     }
-    function setOptics(pitch,fov){
-      if(!Number.isFinite(pitch)||!Number.isFinite(fov))return;
-      view=limitOptics(pitch,fov);
+    function setOptics(pitch,fov,yaw=view.yaw||0){
+      if(![pitch,fov,yaw].every(Number.isFinite))return;
+      view=limitOptics(pitch,fov,yaw);
       options.onLook?.('custom');
     }
+    let pickSubject=null,samplePaint=null;
     const api={
+      subjectAt(args){
+        if(!pickSubject||!finish||ended)return null;
+        applyView();finish.render();
+        return pickSubject(camera,{...args,height:canvas.clientHeight,pixel:args.pixel||samplePaint(canvas,args.u,args.v)});
+      },
       setMotionPlaying,setWalkDirection,resetPosition,stopWalking:stopImmediately,
       lookAt:aim,setOptics,getOptics:()=>({...view}),getPosition:()=>distance,
       snapshot(){
@@ -128,13 +137,14 @@
         scene?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){materials.add(m);if(m.map)textures.add(m.map);}});
         geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());finish?.dispose();renderer?.dispose();}
     };
-    Promise.all([import(engine),import(meadowURL),import(wildlifeURL),import(finishURL)]).then(([T,{addMeadow},{addWildlife},{createOilFinish}])=>{
+    Promise.all([import(engine),import(meadowURL),import(wildlifeURL),import(finishURL),import(subjectURL)]).then(([T,{addMeadow},{addWildlife},{createOilFinish},subjectModule])=>{
       if(ended)return;
       renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
       renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
       scene=new T.Scene();camera=new T.PerspectiveCamera(61,1,.08,200);
       camera.rotation.order='YXZ';applyView();publishWalk(true);
       let vistaLoaded=false;const surface=build(T,scene,()=>{vistaLoaded=true;}),life=addWildlife(T,scene),meadow=addMeadow(T,scene);animateWorld=t=>{surface(t,distance);life(t,distance);meadow(t);};finish=createOilFinish(T,renderer,scene,camera);
+      pickSubject=subjectModule.makeSubjectPicker(T,scene);samplePaint=subjectModule.samplePaint;
       function size(){let w=canvas.clientWidth||640,h=canvas.clientHeight||480;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
       observer=new ResizeObserver(size);observer.observe(canvas);size();
       let ready=false,last=-100,worldTime=0;
@@ -215,7 +225,11 @@
         float u=.51+(bearing-windAngle)/1.72;
         vec2 cloudUV=vec2(1.-abs(mod(u,2.)-1.),clamp((elevation+.045)/1.19,0.,1.));
         float blend=smoothstep(.07,.28,elevation)*cloudPresent;
-        diffuseColor*=mix(texture2D(map,windUv),texture2D(upperCloud,cloudUV),blend);`);
+        vec4 skyColour=mix(texture2D(map,windUv),texture2D(upperCloud,cloudUV),blend);
+        float flank=smoothstep(.42,.78,abs(atan(sin(bearing),cos(bearing))));
+        skyColour.rgb=mix(skyColour.rgb,mix(vec3(.46,.61,.72),vec3(.53,.67,.76),
+          smoothstep(-.03,.12,elevation)),flank*(1.-smoothstep(.03,.16,elevation)));
+        diffuseColor*=skyColour;`);
     };
     const paintedSky=new T.TextureLoader().load(skyURL,tex=>{
       tex.colorSpace=T.SRGBColorSpace;dome.material.map=tex;dome.material.needsUpdate=true;skyTexture.dispose();
@@ -239,12 +253,12 @@
           const r=rad-14*(1-u)+Math.sin(a*17+u*2)*(1-u)*2.4;
           row.push([Math.sin(a)*r,-.68+.59*crest*Math.pow(u,.82)+.63*relief*Math.sin(Math.PI*u),Math.cos(a)*r]);}
         rings.push(row);}
-      for(let band=0;band<6;band++)strip(rings[band].map((p,i)=>[p,rings[band+1][i]]),mtn[layer],.17);
+      for(let band=0;band<6;band++)strip(rings[band].map((p,i)=>[p,rings[band+1][i]]),mtn[layer],.17).userData.lakeSubject='mountain';
     }
     const farBank=paint(['#c9bcaf','#c7bbb4','#c9c3bd','#a9acae']);
     const paleBank=[];for(let i=0;i<=180;i++){const a=i*Math.PI/90,r=55+.42*Math.sin(a*9);
       paleBank.push([[Math.sin(a)*r,-.4,Math.cos(a)*r],[Math.sin(a)*(r+2),1.07+.16*Math.cos(a*12),Math.cos(a)*(r+2)]]);}
-    strip(paleBank,farBank,.12);
+    strip(paleBank,farBank,.12).userData.lakeSubject='mountain';
     const road=paint(['#9ea4a8','#c2c4be','#acb0ae','#afb3b1']);
     const hillside=paint(['#88735f','#927e69','#aa9075','#846c5b']);
     new T.TextureLoader().load(rockURL,texture=>{
@@ -254,14 +268,14 @@
     });
     function slope(x,z){const v=clamp((-z-30)/29,0,1);return -.56+v*v*(6.5+1.2*Math.sin(x*.17))+.25*v*Math.sin(x*.61+z*.57);}
     for(let iz=0;iz<22;iz++){let pairs=[];for(let j=0;j<=90;j++){const x=-65+j*1.45,z=-30-iz*1.22;
-      pairs.push([[x,slope(x,z),z],[x,slope(x,z-1.22),z-1.22]]);}strip(pairs,hillside,.19);}
+      pairs.push([[x,slope(x,z),z],[x,slope(x,z-1.22),z-1.22]]);}strip(pairs,hillside,.19).userData.lakeSubject='mountain';}
     let roadway=[];for(let i=0;i<=180;i++){
       const u=i/180,x=3+u*23+Math.sin(u*12)*6.8,z=-35-u*20;
       const dx=23+81.6*Math.cos(u*12),dz=-20,length=Math.hypot(dx,dz),w=.52-u*.32;
       const nx=-dz/length*w,nz=dx/length*w;
       roadway.push([[x-nx,slope(x-nx,z-nz)+.24,z-nz],[x+nx,slope(x+nx,z+nz)+.24,z+nz]]);
     }
-    strip(roadway,road,.5);
+    strip(roadway,road,.5).userData.lakeSubject='road';
     const water=paint(['#236b91','#3385a6','#65a9b4','#23759a','#8fbdb7','#4085a7'],24);
     // Connected strip of clear shallows. At a grazing angle from the starting
     // meadow the sky reflection conceals the bed; closer to shore it opens.
@@ -285,15 +299,29 @@
         diffuseColor.rgb+=vec3(.19,.22,.19)*(crest+.28*small)*shallow;
         diffuseColor.a=mix(1.,.14+.22*crest+.045*small,shallow);`);
     };
-    const lake=mesh(new T.PlaneGeometry(240,240),water);lake.rotation.x=-Math.PI/2;lake.position.y=-.03;
+    const lake=mesh(new T.PlaneGeometry(240,240),water);lake.userData.lakeSubject='lake';lake.rotation.x=-Math.PI/2;lake.position.y=-.03;
     const floorMat=paint(['#53695b','#726f54','#769289','#af9d73']);
     const bottom=new T.TextureLoader().load(bedURL,tex=>{tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;tex.repeat.set(3.2,4.9);floorMat.map.dispose();floorMat.map=tex;floorMat.color.set('#b6ccbe');floorMat.needsUpdate=true;});
     const floor=mesh(new T.PlaneGeometry(22,22),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(.65,-1.14,1.18);
-    const shore=bankAt;
+    const shore=z=>{
+      const zone=clamp((Math.abs(z-3.4)-2.8)/9,0,1);
+      const blend=zone*zone*(3-2*zone);
+      // Alternating coves and low grassy points along the side reaches.
+      // The original bank is retained beneath the walk and the near wildlife.
+      const points=2.65+1.65*Math.sin(z*.265+.32)+1.1*Math.cos(z*.137-.75)
+        +.47*Math.sin(z*.67)+.21*Math.sin(z*1.36+.7)+.10*Math.cos(z*2.09);
+      return bankAt(z)+blend*points;
+    };
     const grassMat=paint(['#8c9a51','#96a05c','#728649','#acac67','#778e52','#bcc183']);
     const earthMat=paint(['#bcaa74','#aaa07a','#d4c093','#ab9e75']);
-    const land=[],beach=[];for(let z=-30;z<=42;z+=.5){const edge=shore(z);land.push([[-47,.25,z],[edge-.42,.18,z]]);beach.push([[edge-.42,.18,z],[edge+.25,-.43,z]]);}
-    strip(land,grassMat,.52);strip(beach,earthMat,.55);
+    const land=[],beach=[];for(let z=-135;z<=135;z+=.30){
+      const edge=shore(z),side=clamp((Math.abs(z-3.4)-3)/8,0,1);
+      const margin=.42+side*(.16+.11*Math.sin(z*.92));
+      const lip=.18+side*(.035*Math.sin(z*.65)+.018*Math.cos(z*1.78));
+      land.push([[-160,.25,z],[edge-margin,lip,z]]);
+      beach.push([[edge-margin,lip,z],[edge+.25+side*.21*Math.cos(z*.46),-.43,z]]);
+    }
+    strip(land,grassMat,.52).userData.lakeSubject='meadow';strip(beach,earthMat,.55).userData.lakeSubject='meadow';
     // A painting registered to the original viewpoint supplies brushwork to the
     // visible terrain. Ray-to-image projection is independent of the live camera.
     const paintingCamera=new T.PerspectiveCamera(opening.fov,432/217,.08,200);
@@ -317,10 +345,20 @@
           shader.uniforms.terrainPlate={value:painting};shader.uniforms.paintProjection={value:paintProjection};
           if(isSky||isWater)shader.uniforms.surfaceTime=waterClock;
           shader.vertexShader='uniform mat4 paintProjection;varying vec4 platePosition;varying vec3 plateWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nplateWorld=(modelMatrix*vec4(transformed,1.)).xyz;platePosition=paintProjection*vec4(plateWorld,1.);');
+          if(mtn.includes(material)||material===farBank||material===hillside||material===road){
+            // Old front-facing supporting geometry has finite lateral edges.
+            // Bring it below lake level gradually, before those edges can be seen.
+            shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
+              '#include <begin_vertex>\nvec2 bankRay=position.xz-vec2(-8.45,5.70);float bankTurn=atan(bankRay.x,-bankRay.y)-1.123276;float lower=smoothstep(.38,.735,abs(atan(sin(bankTurn),cos(bankTurn))));transformed.y=mix(transformed.y,-1.85,lower);');
+          }
           const mixPaint=`
             vec2 puv=platePosition.xy/max(0.001,platePosition.w)*.5+.5;
             vec2 inset=min(puv,1.-puv);
             float inside=smoothstep(-.27,-.07,inset.x)*smoothstep(-.12,-.018,inset.y)*step(.001,platePosition.w);
+            vec2 radial=plateWorld.xz-vec2(-8.45,5.70);
+            float turn=atan(radial.x,-radial.y)-1.123276;
+            turn=atan(sin(turn),cos(turn));
+            ${mtn.includes(material)||material===hillside||material===farBank||material===road?'if(abs(turn)>.82)discard;':''}
             vec2 paintUv=puv;
             ${isSky?`
               vec3 ray=normalize(plateWorld-vec3(-8.45,1.83,5.70));
@@ -335,6 +373,7 @@
               paintUv=.5+.5*sourceClip.xy/max(.001,sourceClip.w);
               vec2 skyInset=min(paintUv,1.-paintUv);
               inside=step(.001,sourceClip.w)*smoothstep(-.27,-.07,skyInset.x)*smoothstep(.012,.17+.035*sin(paintUv.x*11.3),skyInset.y);
+              inside*=1.-smoothstep(.46,.72,abs(turn));
             `:''}
             ${isWater?`
               vec2 wp=plateWorld.xz;
@@ -348,9 +387,20 @@
             `:''}
             paintUv.x=1.-abs(mod(paintUv.x,2.)-1.);
             vec3 pigment=texture2D(terrainPlate,clamp(paintUv,0.,1.)).rgb;
+            ${isWater?`
+              // Following the same near-to-far band of original lake pigment
+              // preserves the colour gradient as the viewing angle changes.
+              float offshore=length(radial),farWater=smoothstep(7.,51.,offshore);
+              float lu=.48+.32*sin(turn*1.83+.24)+.065*sin(turn*6.15+offshore*.024);
+              float lv=.456+.155*farWater+.006*sin(turn*3.1+offshore*.16)+flow*.0024;
+              vec3 outerWater=texture2D(terrainPlate,vec2(lu,lv)).rgb;
+              float flank=smoothstep(.38,.77,abs(turn));
+              pigment=mix(pigment,outerWater,flank);
+              inside=mix(inside,1.,flank);
+            `:''}
             // Outside the painted foreground, retain the real tiled grass/soil.
             // Fade before the last pigment row can stretch across the ground.
-            ${material===grassMat||material===earthMat?'inside*=smoothstep(.012,.11+.018*sin(8.9*paintUv.x),paintUv.y);':''}
+            ${material===grassMat||material===earthMat?'inside*=smoothstep(.012,.11+.018*sin(8.9*paintUv.x),paintUv.y)*(1.-smoothstep(.38,.70,abs(turn)))*(1.-smoothstep(24.,45.,length(radial)));':''}
             float weight=inside*${strength.toFixed(2)};
             ${isWater?'weight*=1.-smoothstep(1.3,4.45,walkDistance)*shallowStrip(plateWorld.xz);':''}
             outgoingLight=mix(outgoingLight,pigment,weight);
@@ -387,7 +437,24 @@
     for(const [mat,items] of batches){for(const [geo,matrices] of items){let inst=new T.InstancedMesh(geo,mat,matrices.length);matrices.forEach((m,i)=>inst.setMatrixAt(i,m));inst.computeBoundingSphere();scene.add(inst);}}
     return (t,walk)=>{waterClock.value=t;walkDistance.value=walk;};
   }
-  window.QinghaiScene={mount,opening,shots,limitOptics};
+  let stillTools;
+  async function stillSubjectAt(args){
+    if(!stillTools)stillTools=(async()=>{
+      const [T,{makeSubjectPicker},{makeStillAnimalPicker}]=await Promise.all([import(engine),import(subjectURL),import(animalPickerURL)]);
+      const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1,.08,200);
+      await new Promise(resolve=>build(T,scene,resolve));
+      scene.updateMatrixWorld(true);
+      const animals=await makeStillAnimalPicker();
+      return {camera,pick:makeSubjectPicker(T,scene,(ray,padding,station,time)=>animals(ray,station,time,padding))};
+    })();
+    const {camera,pick}=await stillTools;
+    const station=args.station??0,x=startX+station*forwardX,z=startZ+station*forwardZ;
+    camera.position.set(x,groundAt(x,z)+1.64,z);
+    camera.rotation.set(args.pitch??opening.pitch,-azimuth-(args.yaw||0),0,'YXZ');
+    camera.aspect=args.aspect;camera.fov=args.fov??opening.fov;camera.updateProjectionMatrix();
+    return pick(camera,args,station,args.time||0);
+  }
+  window.QinghaiScene={mount,opening,shots,limitOptics,stillSubjectAt};
 })();
 
 

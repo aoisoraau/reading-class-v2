@@ -154,6 +154,13 @@ export function addMeadow(T, scene) {
     const y=tuft(x,z,range(.29,.43),true);
     if(i%3===0)mustard(x,y,z,range(.17,.25));
   }
+  // Individual four-petal flowers also stand at the observer's feet along
+  // the inland section of the path. Their stems share the local grass roots.
+  for(let i=0;i<108;i++){
+    const forward=range(-4.15,3.52),across=range(-3.25,3.25),{x,z}=location(forward,across);
+    const y=tuft(x,z,range(.34,.58),true);
+    mustard(x,y,z,range(.32,.52));
+  }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   geometry.setAttribute('plantWind',new T.Float32BufferAttribute(windData,3));
@@ -225,6 +232,17 @@ export function addMeadow(T, scene) {
     const {x,z}=location(forward,across),height=range(.19,.32);
     patches.push({x,z,height,width:height*range(1.12,1.72)});
   }
+  // A foreground crop extends beyond the back stop. Its population thins
+  // organically into the open meadow on the lake side. The flowers are
+  // rooted painted clumps with height, gaps and parallax, not ground colour.
+  for(let i=0;i<2500;i++){
+    const forward=range(-4.65,3.85),across=range(-6.0,6.0);
+    const drift=.56+.21*Math.sin(1.6*across+.67*forward)+.18*Math.cos(2.08*forward-.74*across);
+    if(rand()>drift+.2)continue;
+    const height=range(.30,.49)*(1-.15*Math.max(0,forward-2.65));
+    const {x,z}=location(forward,across);
+    patches.push({x,z,height,width:height*range(1.19,1.69),inland:true});
+  }
   const patchWind=patches.flatMap(p=>[p.x*.85+p.z*.34,p.height,.14]);
   patchGeometry.setAttribute('plantWind',new T.InstancedBufferAttribute(new Float32Array(patchWind),3));
   // Choose the least locally repeated silhouette. Random selection alone left
@@ -242,10 +260,10 @@ export function addMeadow(T, scene) {
   });
   patchGeometry.setAttribute('patchVariant',new T.InstancedBufferAttribute(new Float32Array(tileData),4));
   const flowerBed = new T.InstancedMesh(patchGeometry,painted,patches.length);
-  patches.forEach(({x,z,height,width},i)=>{
+  patches.forEach(({x,z,height,width,inland},i)=>{
     const baseY=ground(x,z);
     o.position.set(x,baseY+height*.46,z);
-    o.rotation.set(0,Math.atan2(-8.45-x,5.70-z)+range(-.47,.47),range(-.049,.049));
+    o.rotation.set(0,(inland?Math.atan2(-fx,-fz):Math.atan2(-8.45-x,5.70-z))+range(-.47,.47),range(-.049,.049));
     o.scale.set(width*.82,height,width*.82);o.updateMatrix();
     flowerBed.setMatrixAt(i,o.matrix);
     flowerBed.setColorAt(i,new T.Color().setRGB(range(.80,.98),range(.82,.98),range(.76,.92)));
@@ -253,6 +271,7 @@ export function addMeadow(T, scene) {
   flowerBed.name='rapeseed-in-grass';scene.add(flowerBed);
   return t=>{windTime.value=t;};
 }
+
 
 
 

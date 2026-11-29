@@ -14,8 +14,6 @@ export function makeSubjectPicker(T,scene,animalPick=makeAnimalPicker(T,scene)){
     const padding=2*Math.tan(camera.fov*Math.PI/360)*Math.max(0,paddingPx)/Math.max(1,height||768);
     const animal=animalPick(ray,padding,station,time);if(animal)return animal;
     const [r,g,b]=pixel||[0,0,0];
-    // The vista paints the farther blue lake across the low mountain apron.
-    if((kind==='mountain'||kind==='road')&&pixel&&ray.ray.direction.y<-.001&&b-r>48&&g-r>23&&b-g>22)return 'lake';
     if(kind==='sky'){
       return pixel&&r>102&&g>110&&r>b*.78&&g>b*.84?'cloud':'sky';
     }

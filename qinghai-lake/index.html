@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>夢幻般的青海湖</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font:16px/1.5 system-ui,"PingFang HK","Microsoft JhengHei",sans-serif;color:#342e24;background:#34463e}.lake-app{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden;background:#7b9387 url("views/overview.jpg?v=pan-field2") center/cover}.lake-app::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 60px #211e1619}.sceneview,.sceneview canvas,.sceneview img{position:absolute;inset:0;width:100%;height:100%;display:block}.sceneview canvas{touch-action:none;opacity:0;transition:opacity .22s ease-out}.sceneview canvas.ready{opacity:1}@media(prefers-reduced-motion:reduce){.sceneview canvas{transition:none}}.sceneview img{object-fit:cover;background:#24332f}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font:16px/1.5 system-ui,"PingFang HK","Microsoft JhengHei",sans-serif;color:#342e24;background:#34463e}.lake-app{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden;background:#7b9387 url("views/overview.jpg?v=lake-shore-3") center/cover}.lake-app::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 60px #211e1619}.sceneview,.sceneview canvas,.sceneview img{position:absolute;inset:0;width:100%;height:100%;display:block}.sceneview canvas{touch-action:none;opacity:0;transition:opacity .22s ease-out}.sceneview canvas.ready{opacity:1}@media(prefers-reduced-motion:reduce){.sceneview canvas{transition:none}}.sceneview img{object-fit:cover;background:#24332f}
 @font-face{font-family:LakeMing;src:local("MingLiU"),local("細明體"),local("MingLiU_HKSCS"),url("vendor/lake-title-light.ttf") format("truetype");font-weight:300;font-style:normal;font-display:swap}
 .scene-word{position:absolute;z-index:2;max-width:calc(100% - 16px);transform:translateX(-50%);margin:0;opacity:0;color:#fff;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap;font:500 clamp(19px,3vw,32px)/1.5 "Songti TC","PMingLiU",serif;letter-spacing:.05em;text-shadow:0 1px 2px #18252b,0 0 5px #162628,0 2px 8px #203234;transition:opacity .24s ease}.scene-word.visible{opacity:1}@media(prefers-reduced-motion:reduce){.scene-word{transition:none}}
 .lake-title{position:absolute;z-index:2;top:calc(max(var(--pad),env(safe-area-inset-top)) + 2px);left:50%;transform:translateX(-50%);margin:0;padding-left:.11em;white-space:nowrap;color:#fff;font:300 clamp(25px,3.8vw,48px)/1.22 LakeMing,"Songti TC",serif;letter-spacing:.11em;text-shadow:0 1px 2px #1f2937,0 2px 7px #253442cc;pointer-events:none;user-select:none;-webkit-user-select:none}
@@ -23,7 +23,7 @@ button,a,textarea{font:inherit}button{color:var(--ink);cursor:pointer;touch-acti
 <section class="board paper" id="board" aria-labelledby="boardTitle" hidden><header><h2 id="boardTitle">本組分鏡</h2><button class="row-action" id="boardClose"></button></header><p class="sub">選取三個鏡頭，排好次序，並口頭說明選擇這些角度和次序的原因。</p><div id="order"></div>
 <label class="oral"><input id="oral" type="checkbox">本組已口頭說明原因</label>
 <details id="legacy" hidden><summary>舊分鏡</summary><div id="legacyShots"></div><p id="legacyReason"></p><small id="legacyOral"></small></details><footer><small id="saved" role="status"></small><button class="row-action" id="newGroup"></button></footer></section></main>
-<script src="scene.js?v=pan-field2"></script><script src="lens-controls.js?v=3"></script><script src="scene-words.js?v=1"></script><script src="fallback-lens.js?v=3"></script><script>
+<script src="scene.js?v=lake-shore-3"></script><script src="lens-controls.js?v=3"></script><script src="scene-words.js?v=1"></script><script src="fallback-lens.js?v=shore3"></script><script>
 'use strict';
 const pictures=["views/up.jpg","views/down.jpg","views/far.jpg","views/near.jpg"];
 const el=id=>document.getElementById(id);
@@ -52,7 +52,7 @@ const CUSTOM=-2, opticsStart=window.QinghaiScene.opening;
 let stillOptics={...opticsStart},fallbackLens=null,manualReady=false,stillPlaying=!matchMedia("(prefers-reduced-motion: reduce)").matches;
 function liveOptics(){return still?stillOptics:(engine?.getOptics()||opticsStart)}
 function stationNow(){return still?station:(engine?.getPosition()||0)}
-function paintingURL(src){return src.startsWith("views/")?src+"?v=pan-field2":src}
+function paintingURL(src){return src.startsWith("views/")?src+"?v=lake-shore-3":src}
 function nameFor(key){if(scenes[key])return scenes[key][1];const pose=snapshots[key]?.pose||{},side=pose.yaw>.20?"右方":pose.yaw<-.20?"左方":"自選";return side+(pose.pitch>.09?"仰望":pose.pitch<-.20?"俯看":"平望")}
 function chosenKey(){if(current!==CUSTOM)return choice.includes(current)?current:null;const pose=liveOptics(),s=stationNow();return choice.find(k=>k>=4&&snapshots[k]?.pose&&Math.abs(snapshots[k].pose.pitch-pose.pitch)<.001&&Math.abs(snapshots[k].pose.fov-pose.fov)<.04&&Math.abs((snapshots[k].pose.yaw||0)-(pose.yaw||0))<.001&&Math.abs(snapshots[k].pose.station-s)<.025)??null}
 function valid(v){return v&&typeof v.src==='string'&&v.src.length<80000&&(/^views\/(?:(?:front|back)(?:-mid)?\/)?(?:up|down|far|near)\.jpg$/.test(v.src)||/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v.src))&&Number.isFinite(v.zoom)&&v.zoom>0}
@@ -203,7 +203,7 @@ function syncClip(){
     el('motionToggle').hidden=true;return;
   }
   const name=manual?(stillOptics.fov<=26?'near':'down'):scenes[current][0];
-  const src='views/front/'+name+'-shoal.mp4?v=pan-field2';
+  const src='views/front/'+name+'-shoal.mp4?v=lake-shore-3';
   el('motionToggle').hidden=false;motion(stillPlaying);
   if(video.dataset.shot===src){video.hidden=manual||video.readyState<2;return}
   const epoch=++clipEpoch;

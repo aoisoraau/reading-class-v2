@@ -6,7 +6,12 @@ export function addMeadow(T, scene) {
   const pick = values => values[Math.floor(rand()*values.length)];
   const tau = Math.PI*2;
   const shore=z=>-2.6+.48*z+.06*Math.sin(z*.36);
-  const pos=[],rgb=[],indices=[],drops=[],windData=[];
+  function ground(x,z){
+    const a=Math.floor(z*2)*.5,b=a+.5;
+    const edge=shore(a)+(shore(b)-shore(a))*(z-a)*2-.42;
+    return .18+.07*(edge-x)/(47+edge);
+  }
+  const pos=[],rgb=[],indices=[],drops=[],windData=[],brushData=[];
   const windTime={value:0};
   let rootX=0,rootY=0,rootZ=0,flex=0;
   function root(x,y,z,stiffness){
@@ -37,7 +42,8 @@ export function addMeadow(T, scene) {
   const greens=['#526d37','#617a38','#798a42','#718744','#91a14c','#849549'];
   const leafColors=['#648050','#738c54','#587748'];
   const yellows=['#f7c438','#f4c528','#ffda48','#ffdf58'];
-  function vertex(x,y,z,color,light=1) {
+  function vertex(x,y,z,color,light=1,cross=0,along=0,kind=0) {
+    brushData.push(cross,along,kind);
     const c=new T.Color(color);
     rgb.push(c.r*light,c.g*light,c.b*light);pos.push(x,y,z);windData.push(rootX*.85+rootZ*.34,Math.max(0,y-rootY),flex);
     return pos.length/3-1;
@@ -50,9 +56,9 @@ export function addMeadow(T, scene) {
       const xx=x+dx*b, yy=y+h*(t-.27*t*t), zz=z+dz*b;
       const width=w*(leaf ? .19+.84*Math.sin(Math.PI*t) : (1-t)*(.65+.55*Math.sin(Math.PI*t)));
       const s=k===4 ? .0005 : width;
-      const l=vertex(xx-dz*s,yy,zz+dx*s,color,.76+.19*t);
-      vertex(xx+dx*s*.22,yy+s*.52,zz+dz*s*.22,color,1.12+.13*t);
-      vertex(xx+dz*s,yy,zz-dx*s,color,.85+.16*t);
+      const l=vertex(xx-dz*s,yy,zz+dx*s,color,.76+.19*t,-1,t,1);
+      vertex(xx+dx*s*.22,yy+s*.52,zz+dz*s*.22,color,1.12+.13*t,.22,t,1);
+      vertex(xx+dz*s,yy,zz-dx*s,color,.85+.16*t,1,t,1);
       if(k) indices.push(prev,prev+1,l,prev+1,l+1,l,prev+1,prev+2,l+1,prev+2,l+2,l+1);
       if(k===2 && w>.019 && rand()<.25){
         const f=vertex(xx,yy+s*.53+.001,zz,'#b8bc6c',.99);
@@ -60,7 +66,10 @@ export function addMeadow(T, scene) {
         vertex(xx+dx*reach*.095,yy+h*.067+s*.5,zz+dz*reach*.095,'#b0ba68',1.05);
         indices.push(f,f+1,f+2);
       }
-      if(dew && k===3) drops.push([xx,yy+s*.52+.009,zz,range(.010,.017),rootX*.85+rootZ*.34,yy+s*.52-rootY,flex]);
+      if(dew && k===3){
+        const radius=range(.009,.014),leafY=yy+s*.52;
+        drops.push([xx,leafY+radius*.65,zz,radius,rootX*.85+rootZ*.34,leafY-rootY,flex]);
+      }
       prev=l;
     }
   }
@@ -83,13 +92,19 @@ export function addMeadow(T, scene) {
     const tilt=range(-.48,.48);
     for(let i=0;i<4;i++){
       const a=angle+i*tau/4,dx=Math.cos(a),dz=Math.sin(a),c=pick(yellows);
-      const point=(r,w,l,color,v)=>vertex(x+size*(dx*r-dz*w),y+size*(l+tilt*dx*r),z+size*(dz*r+dx*w),color,v);
-      const p=point(0,0,-.10,'#b39120',1);
-      point(.53,-.32,.12,c,.91);point(.95,-.29,.26,c,1.04);
-      point(1.03,.12,.30,c,1.12);point(.65,.36,.19,c,1.05);point(.55,.015,.06,c,.95);
-      indices.push(p,p+1,p+5,p+1,p+2,p+5,p+2,p+3,p+5,p+3,p+4,p+5,p+4,p,p+5);
-      const s=point(.06,0,-.15,'#8a922e',1);
-      point(.45,.13,-.08,'#9a9a33',1);point(.62,0,.03,'#99a03c',1);indices.push(s,s+1,s+2);
+      const point=(r,w,l,color,v)=>vertex(x+size*(dx*r-dz*w),y+size*(l+tilt*dx*r),z+size*(dz*r+dx*w),color,v,w/.34,r,2);
+      const start=pos.length/3,sections=6;
+      for(let j=0;j<=sections;j++){
+        const t=j/sections,rad=.012+1.01*t;
+        const width=.335*Math.pow(Math.sin(Math.PI*Math.pow(t,1.18)),.62)+.004;
+        for(let s=-1;s<=1;s++){
+          const cup=.10*Math.abs(s)*Math.sin(t*Math.PI)-.04*(1-Math.abs(s));
+          point(rad,s*width,-.08+.35*t+cup,c,.82+.20*t+.075*s);
+        }
+        if(j){const d=start+j*3;indices.push(d-3,d-2,d,d-2,d+1,d,d-2,d-1,d+1,d-1,d+2,d+1);}
+      }
+      const calyx=point(.06,0,-.15,'#8a922e',1);
+      point(.45,.13,-.08,'#9a9a33',1);point(.62,0,.03,'#99a03c',1);indices.push(calyx,calyx+1,calyx+2);
     }
   }
   function mustard(x,y,z,h){
@@ -109,7 +124,7 @@ export function addMeadow(T, scene) {
     }
   }
   function tuft(x,z,scale,near){
-    const y=.182+.07*(shore(z)-.42-x)/(shore(z)-.42+47);
+    const y=ground(x,z);
     root(x,y,z,near ? .33 : .25);
     for(let i=0;i<(near?9:5);i++){
       const a=range(0,tau),r=range(0,.07)*scale;
@@ -128,32 +143,81 @@ export function addMeadow(T, scene) {
     if(x>shore(z)-.5)continue;
     tuft(x,z,range(.24,.49),Math.abs(across)<3.5);
     if(forward<3.6+.15*Math.sin(across*.43)&&forward>-.75&&rand()<.44){
-      mustard(x,.182+.07*(shore(z)-.42-x)/(shore(z)-.42+47),z,range(.21,.33));
+      mustard(x,ground(x,z),z,range(.21,.33));
     }
+  }
+  // A few mixed tufts soften the margin of the flower belt. Every flowering
+  // stem shares a patch of living grass; the outward part stays mostly green.
+  for(let i=0;i<52;i++){
+    const {x,z}=location(range(3.45,4.85),range(-12,12));
+    if(x>shore(z)-.72)continue;
+    const y=tuft(x,z,range(.29,.43),true);
+    if(i%3===0)mustard(x,y,z,range(.17,.25));
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   geometry.setAttribute('plantWind',new T.Float32BufferAttribute(windData,3));
+  geometry.setAttribute('botanicalBrush',new T.Float32BufferAttribute(brushData,3));
   geometry.setIndex(indices);geometry.computeVertexNormals();
-  scene.add(new T.Mesh(geometry,breeze(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))));
+  const plantMaterial=breeze(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+  const bendPlants=plantMaterial.onBeforeCompile;
+  plantMaterial.onBeforeCompile=(shader,renderer)=>{
+    bendPlants(shader,renderer);
+    shader.vertexShader='attribute vec3 botanicalBrush;varying vec3 localBrush;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalBrush=botanicalBrush;');
+    shader.fragmentShader='varying vec3 localBrush;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float side=localBrush.x,along=localBrush.y;
+      float arc=side*(1.+.36*along)+.12*sin(5.*along+side);
+      float grain=.5+.5*sin(20.*arc+2.*along+sin(10.*along+side));
+      float bristle=(grain-.5)*(1.-smoothstep(.08,.34,fwidth(arc)));
+      float vein=1.-smoothstep(.02,.16,abs(side-.08*sin(along*4.)));
+      if(localBrush.z>.5 && localBrush.z<1.5){
+        diffuseColor.rgb*=.95+.15*vein+.14*bristle;
+        diffuseColor.rgb+=vec3(.005,.009,.001)*grain*along;
+      }else if(localBrush.z>=1.5){
+        diffuseColor.rgb*=vec3(.88+.20*along,.72+.32*along,.65+.41*along);
+        diffuseColor.rgb+=vec3(.043,.033,.002)*(vein+.55*bristle);
+        diffuseColor.rgb*=1.+.15*bristle;
+      }`);
+  };
+  plantMaterial.customProgramCacheKey=()=> 'brush-along-leaves-and-petals';
+  scene.add(new T.Mesh(geometry,plantMaterial));
   const dewGeometry=new T.SphereGeometry(1,7,5);
   dewGeometry.setAttribute('plantWind',new T.InstancedBufferAttribute(new Float32Array(drops.flatMap(d=>d.slice(4))),3));
   const dew=new T.InstancedMesh(dewGeometry,breeze(new T.MeshPhongMaterial({color:0xb8deda,specular:0xffffff,shininess:95})),drops.length);
   const o=new T.Object3D();
   drops.forEach(([x,y,z,r],i)=>{o.position.set(x,y,z);o.scale.set(r,r*.83,r);o.updateMatrix();dew.setMatrixAt(i,o.matrix);});
-  scene.add(dew);
+  dew.name='dew-on-meadow-blades';scene.add(dew);
 
   // Set the painted plants behind the nearest hand-modelled blades. Gently
   // bow the panels to give the two ends of a flower clump different depths.
-  const flowers = new T.TextureLoader().load(new URL('meadow-paint.png',import.meta.url).href);
+  const flowers = new T.TextureLoader().load(new URL('rapeseed-clumps.webp',import.meta.url).href);
   flowers.colorSpace = T.SRGBColorSpace;
   const patchGeometry = new T.PlaneGeometry(1,1,6,4);
   const patchVertices = patchGeometry.attributes.position;
   for(let i=0;i<patchVertices.count;i++){
     const horizontal=patchVertices.getX(i);
-    patchVertices.setZ(i,-.32*horizontal*horizontal);
+    const t=patchGeometry.attributes.uv.getY(i);
+    patchVertices.setZ(i,-.25*horizontal*horizontal+.048*Math.sin(3.4*horizontal)*t);
   }
-  const painted=breeze(new T.MeshBasicMaterial({map:flowers,alphaTest:.3,side:T.DoubleSide}));
+  const painted=breeze(new T.MeshBasicMaterial({map:flowers,alphaTest:.055,transparent:true,depthWrite:true,side:T.DoubleSide,forceSinglePass:true}));
+  const bendClumps=painted.onBeforeCompile;
+  painted.onBeforeCompile=(shader,renderer)=>{
+    bendClumps(shader,renderer);
+    shader.vertexShader='attribute vec4 patchVariant;varying vec2 clumpUv;varying float turfClearance;\n'+shader.vertexShader
+      .replace('#include <uv_vertex>',`#include <uv_vertex>
+        clumpUv=uv;
+        vec2 tileUv=vec2(patchVariant.z<0.?1.-uv.x:uv.x,uv.y);
+        vMapUv=(patchVariant.xy+clamp(tileUv,.002,.998))*.5;`)
+      .replace('vec4 mvPosition=vec4(transformed,1.);','vec4 mvPosition=vec4(transformed,1.);\nmvPosition.x+=.10*sin(plantWind.x*4.73)*uv.y*uv.y;')
+      .replace('mvPosition=modelViewMatrix*mvPosition;','turfClearance=mvPosition.y-patchVariant.w;\nmvPosition=modelViewMatrix*mvPosition;');
+    shader.fragmentShader='varying vec2 clumpUv;varying float turfClearance;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+      float base=.065+.026*sin(11.*clumpUv.x)+.014*sin(23.*clumpUv.x);
+      float rootFade=smoothstep(base,base+.14,clumpUv.y)*smoothstep(.001,.021,turfClearance);
+      float sideFade=smoothstep(.002,.036,min(clumpUv.x,1.-clumpUv.x));
+      diffuseColor.a*=rootFade*sideFade;
+      #include <alphatest_fragment>`);
+  };
+  painted.customProgramCacheKey=()=> 'four-rooted-oil-clumps';
   painted.defines={PAINTED_FLOWERS:1};
   const patches=[];
   for(let i=0;i<830;i++){
@@ -163,18 +227,36 @@ export function addMeadow(T, scene) {
   }
   const patchWind=patches.flatMap(p=>[p.x*.85+p.z*.34,p.height,.14]);
   patchGeometry.setAttribute('plantWind',new T.InstancedBufferAttribute(new Float32Array(patchWind),3));
+  // Choose the least locally repeated silhouette. Random selection alone left
+  // identical rounded flower heads side by side at the closest viewing angle.
+  const tiles=[];
+  const tileData=patches.flatMap(({x,z},i)=>{
+    const nearest=[9,9,9,9];
+    for(let j=0;j<i;j++){
+      const dx=x-patches[j].x,dz=z-patches[j].z,d2=dx*dx+dz*dz;
+      nearest[tiles[j]]=Math.min(nearest[tiles[j]],d2);
+    }
+    const tile=nearest.indexOf(Math.max(...nearest));
+    tiles.push(tile);
+    return [tile%2,Math.floor(tile/2),Math.sin(x*29+z*13)>0?-1:1,ground(x,z)];
+  });
+  patchGeometry.setAttribute('patchVariant',new T.InstancedBufferAttribute(new Float32Array(tileData),4));
   const flowerBed = new T.InstancedMesh(patchGeometry,painted,patches.length);
   patches.forEach(({x,z,height,width},i)=>{
-    const ground=.182+.07*(shore(z)-.42-x)/(shore(z)-.42+47);
-    o.position.set(x,ground+height*.47,z);
-    o.rotation.set(0,Math.atan2(-8.45-x,5.70-z)+range(-.29,.29),range(-.075,.075));
-    o.scale.set(width,height,width);o.updateMatrix();
+    const baseY=ground(x,z);
+    o.position.set(x,baseY+height*.46,z);
+    o.rotation.set(0,Math.atan2(-8.45-x,5.70-z)+range(-.47,.47),range(-.049,.049));
+    o.scale.set(width*.82,height,width*.82);o.updateMatrix();
     flowerBed.setMatrixAt(i,o.matrix);
     flowerBed.setColorAt(i,new T.Color().setRGB(range(.80,.98),range(.82,.98),range(.76,.92)));
   });
-  scene.add(flowerBed);
+  flowerBed.name='rapeseed-in-grass';scene.add(flowerBed);
   return t=>{windTime.value=t;};
 }
+
+
+
+
 
 
 

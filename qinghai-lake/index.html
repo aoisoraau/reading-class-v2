@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>青海湖畔 · 取景與分鏡</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font:16px/1.5 system-ui,"PingFang HK","Microsoft JhengHei",sans-serif;color:#342e24;background:#34463e}.lake-app{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden;background:#7b9387 url("views/overview.jpg") center/cover}.lake-app::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 60px #211e1619}.sceneview,.sceneview canvas,.sceneview img{position:absolute;inset:0;width:100%;height:100%;display:block}.sceneview canvas{touch-action:none;opacity:0;transition:opacity .22s ease-out}.sceneview canvas.ready{opacity:1}@media(prefers-reduced-motion:reduce){.sceneview canvas{transition:none}}.sceneview img{object-fit:cover;background:#24332f}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font:16px/1.5 system-ui,"PingFang HK","Microsoft JhengHei",sans-serif;color:#342e24;background:#34463e}.lake-app{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden;background:#7b9387 url("views/overview.jpg?v=fieldstudy1") center/cover}.lake-app::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 60px #211e1619}.sceneview,.sceneview canvas,.sceneview img{position:absolute;inset:0;width:100%;height:100%;display:block}.sceneview canvas{touch-action:none;opacity:0;transition:opacity .22s ease-out}.sceneview canvas.ready{opacity:1}@media(prefers-reduced-motion:reduce){.sceneview canvas{transition:none}}.sceneview img{object-fit:cover;background:#24332f}
 :root{--paper:#f0e5cce8;--ink:#372f22;--brass:#b8945e;--pad:clamp(10px,2vw,24px)}
 button,a,textarea{font:inherit}button{color:var(--ink);cursor:pointer;touch-action:manipulation}button:disabled{opacity:.47;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ecae43;outline-offset:2px}button[hidden],[hidden]{display:none!important}.icon{width:25px;height:25px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}.paper,.control,.landmarks,.capture{background-color:var(--paper);background-image:repeating-linear-gradient(166deg,#fff3 0 1px,transparent 1px 5px),linear-gradient(108deg,#fff5,transparent 65%);border:1px solid #79664190;box-shadow:0 3px 13px #251d172b,inset 0 0 0 1px #fff4}.control,.landmarks button,.capture,.row-action{min-width:44px;min-height:44px;display:inline-flex;justify-content:center;align-items:center}.control{border-radius:50%;padding:8px}.control:hover,.landmarks button:hover,.row-action:hover{background-color:#ffefd1}.control[aria-pressed=true],.capture{background-color:#3d493c;color:#fff0c9}.tools,.corner,.lens,.dock,.board,.notice{position:absolute;z-index:2}.tools,.corner,.lens,.dock{display:flex;align-items:center;gap:6px}.tools{top:max(var(--pad),env(safe-area-inset-top));left:max(var(--pad),env(safe-area-inset-left))}.corner{top:max(var(--pad),env(safe-area-inset-top));right:max(var(--pad),env(safe-area-inset-right))}.lens{right:max(var(--pad),env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));flex-direction:column;gap:3px}.lens output{background:#312c21c7;color:#fff1d8;border-radius:10px;padding:0 7px;font-size:.8rem}.dock{bottom:max(var(--pad),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:10px;max-width:calc(100% - 16px)}.landmarks{display:flex;border-radius:17px;padding:3px 5px}.landmarks button{background:transparent;border:0;border-radius:12px;flex-direction:column;gap:1px;padding:4px 10px;white-space:nowrap;font-size:.85rem}.landmarks button[aria-pressed=true]{background:#3f5042;color:#fff0cc}.landmarks .icon{width:25px;height:25px}.capture{width:58px;height:58px;flex:none;border:2px solid #ebd4a0;border-radius:50%;box-shadow:0 0 0 2px #5c5339,0 3px 13px #241e18a6}.capture:disabled{opacity:.78}.capture .icon{width:29px;height:29px}.counter{font-size:.8rem;font-weight:600}.board-toggle{border-radius:24px;padding:5px 12px;gap:6px}.board{top:max(var(--pad),env(safe-area-inset-top));right:max(var(--pad),env(safe-area-inset-right));width:min(375px,calc(100% - 20px));max-height:calc(100% - 2 * var(--pad));overflow:auto;overscroll-behavior:contain;border-radius:15px;padding:13px 15px;background-color:#f3e9d3f7;z-index:5}.board header,.slot,.group,.board footer{display:flex;align-items:center;gap:6px}.board header{justify-content:space-between}.board h2,.board h3{font-family:"Songti HK","PMingLiU",serif;letter-spacing:.05em;margin:0}.board h2{font-size:1.45rem}.board p{margin:4px 0 8px}.board .sub{font-size:.85rem;color:#5b5342}.row-action{border:0;background:transparent;border-radius:8px;padding:3px}.row-action .icon{width:20px;height:20px}.slot{min-height:54px;border-bottom:1px solid #a99c7e80}.slot img{width:47px;height:36px;object-fit:contain;background:#d5d1b9;border-radius:4px}.slot>span{flex:1;font-size:.93rem}.slot small{font-size:.75rem}.slot .group{gap:0}.slot.empty{color:#746a58}.board label{display:block;margin-top:8px}.board textarea{width:100%;resize:vertical;min-height:44px;max-height:115px;padding:6px 9px;border:1px solid #9e947b;border-radius:6px;background:#fff9e8}.board label.oral{display:flex;align-items:center;gap:7px;min-height:44px;margin:0}.oral input{width:20px;height:20px}.read{min-height:44px;background:#344b3f;color:#fff1ce;border:0;border-radius:7px;padding:8px 12px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none}.board footer{margin-top:8px;justify-content:space-between}.board footer small{color:#625846}.board ul{padding-left:1.25em}.board li+li{margin-top:6px}.board .after{margin-top:12px}.notice{left:50%;transform:translateX(-50%);bottom:calc(82px + var(--pad));width:max-content;max-width:80%;background:#302e24e6;border-radius:8px;color:#fff1d4;padding:6px 12px;text-align:center;font-size:.9rem}.notice:empty{display:none}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media(max-width:620px){.landmarks button{padding:4px 6px}.dock{gap:7px}.landmarks{padding:3px}.capture{width:47px;height:47px}.board{max-height:calc(100% - 20px)}}
 @media(max-width:405px){.landmarks button{font-size:.73rem;padding:4px 2px}.dock{gap:4px}.capture{width:44px;height:44px}}
 @media(max-width:344px){.dock{flex-direction:column-reverse}.lens{bottom:158px}.notice{bottom:134px}}
-#musicToggle[aria-pressed=false] .icon:last-child,#musicToggle[aria-pressed=true] .icon:first-child{display:none}.walk{position:absolute;z-index:2;bottom:calc(90px + env(safe-area-inset-bottom));left:max(var(--pad),env(safe-area-inset-left));display:grid;gap:6px}.walk button{-webkit-touch-callout:none;min-width:76px;min-height:52px;gap:5px;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}.walk button[aria-pressed=true]{background:#344f40;color:#fff2cb}.walk .icon{width:24px;height:24px}.walk span{font-size:.84rem}.sceneview img.walk-previous{pointer-events:none;z-index:1}.walk button:disabled{opacity:.57}@media(max-height:430px){.walk{bottom:71px;gap:2px}}#fallback{touch-action:none}</style></head><body><main class="lake-app" id="page" aria-label="青海湖畔取景">
-<div class="sceneview" id="sceneview"><canvas id="world" aria-label="青海湖畔立體油畫。沿湖岸前行或後退，並選擇仰望、俯看、遠望或近看。"></canvas><img id="fallback" hidden alt="青海湖景物油畫"></div>
+#musicToggle[aria-pressed=false] .icon:last-child,#musicToggle[aria-pressed=true] .icon:first-child{display:none}.walk{position:absolute;z-index:2;bottom:calc(90px + env(safe-area-inset-bottom));left:max(var(--pad),env(safe-area-inset-left));display:grid;gap:6px}.walk button{-webkit-touch-callout:none;min-width:76px;min-height:52px;gap:5px;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}.walk button[aria-pressed=true]{background:#344f40;color:#fff2cb}.walk .icon{width:24px;height:24px}.walk span{font-size:.84rem}.sceneview img.walk-previous{pointer-events:none;z-index:1}.walk button:disabled{opacity:.57}@media(max-height:430px){.walk{bottom:71px;gap:2px}}#fallback{touch-action:none}.sceneview{touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize}.sceneview:focus-visible{outline:2px solid #f7eac2;outline-offset:-3px}.sceneview #stillLens,.sceneview #shoalClip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.sceneview #stillLens{opacity:1}.sceneview #shoalClip{object-fit:cover}.sceneview img{pointer-events:none}</style></head><body><main class="lake-app" id="page" aria-label="青海湖畔取景">
+<div class="sceneview" id="sceneview" tabindex="0" role="region" aria-label="取景：上下拖動調整視線，以滾輪或雙指開合調整遠近"><canvas id="world" aria-label="青海湖畔立體油畫。沿湖岸前行或後退，並選擇仰望、俯看、遠望或近看。"></canvas><img id="fallback" draggable="false" hidden alt="青海湖景物油畫"><video id="shoalClip" muted playsinline loop hidden></video><canvas id="stillLens" aria-hidden="true" hidden></canvas></div>
 <nav class="tools" aria-label="播放控制"><button class="control" id="motionToggle" aria-pressed="false"></button><button class="control" id="musicToggle" aria-label="播放背景音樂" title="播放背景音樂" aria-pressed="false" disabled></button></nav>
 <div class="corner"><button class="control" id="fullScreenToggle" hidden></button><button id="boardToggle" class="control board-toggle" aria-expanded="false" aria-controls="board"><span id="count" class="counter">0/3</span></button></div>
 <div class="lens" aria-label="鏡頭控制"><button class="control" id="resetView"></button></div>
@@ -19,7 +19,7 @@ button,a,textarea{font:inherit}button{color:var(--ink);cursor:pointer;touch-acti
 <p class="sub" id="progressHint" aria-live="polite"></p><button id="read" class="read" aria-describedby="progressHint">看看作者怎樣寫</button>
 <section id="after" class="after" hidden><h3>《夢幻般的青海湖》</h3><p>課本第 38 至 40 頁</p><a class="read" href="https://www.mers.hk/login/student/index.php" rel="noopener noreferrer" target="_blank">開啟學生電子書平台 ↗</a><ul><li>從第三、四段哪些詞句可以看出作者的視線方向？</li><li>第六段的視線如何轉變？與本組的分鏡有何不同？</li><li>作者為何接著描寫腳下的魚兒？如果把魚兒放在第一鏡，讀者的感受會有何不同？</li></ul></section>
 <details id="legacy" hidden><summary>舊分鏡</summary><div id="legacyShots"></div><p id="legacyReason"></p><small id="legacyOral"></small></details><footer><small id="saved" role="status"></small><button class="row-action" id="newGroup"></button></footer></section></main>
-<script src="scene.js?v=shore-walk-2"></script><script>
+<script src="scene.js?v=fieldstudy1"></script><script src="lens-controls.js?v=1"></script><script src="fallback-lens.js?v=1"></script><script>
 'use strict';
 const pictures=["views/up.jpg","views/down.jpg","views/far.jpg","views/near.jpg"];
 const el=id=>document.getElementById(id);
@@ -44,8 +44,15 @@ tool('boardClose','close','收起分鏡');tool('newGroup','newGroup','開始新�
 el('boardToggle').insertAdjacentHTML('afterbegin',icon('board'));el('presets').innerHTML=scenes.map(([key,name,label],i)=>'<button data-id="'+i+'" title="'+label+'" aria-label="'+label+'" aria-pressed="false">'+icon(key)+'<span>'+name+'</span></button>').join('');
 strokes.walkForward='M7 15q-4-4-3-8 1-5 4-2 3 4 2 8zM6 18l4-2 2 4-4 2zM15 9l4-5 4 5m-4-5v12';strokes.walkBackward='M7 15q-4-4-3-8 1-5 4-2 3 4 2 8zM6 18l4-2 2 4-4 2zM15 15l4 5 4-5m-4 5V8';for(const [id,label] of [['walkForward','前行'],['walkBackward','後退']]){tool(id,id,label+'一步，按住可連續步行');el(id).insertAdjacentHTML('beforeend','<span>'+label+'</span>');el(id).setAttribute('aria-pressed','false');el(id).disabled=true}
 const storageKey='qinghai-before-reading-fixed-v2';let choice=[],snapshots={},current=-1,zoom=1,opened=false,engine=null,still=false,noticeTimer;
+const CUSTOM=-2, opticsStart=window.QinghaiScene.opening;
+let stillOptics={...opticsStart},fallbackLens=null,manualReady=false,stillPlaying=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+function liveOptics(){return still?stillOptics:(engine?.getOptics()||opticsStart)}
+function stationNow(){return still?station:(engine?.getPosition()||0)}
+function paintingURL(src){return src.startsWith("views/")?src+"?v=fieldstudy1":src}
+function nameFor(key){if(scenes[key])return scenes[key][1];const p=snapshots[key]?.pose?.pitch;return p>.09?"自選仰望":p<-.20?"自選俯看":"自選平望"}
+function chosenKey(){if(current!==CUSTOM)return choice.includes(current)?current:null;const pose=liveOptics(),s=stationNow();return choice.find(k=>k>=4&&snapshots[k]?.pose&&Math.abs(snapshots[k].pose.pitch-pose.pitch)<.001&&Math.abs(snapshots[k].pose.fov-pose.fov)<.04&&Math.abs(snapshots[k].pose.station-s)<.025)??null}
 function valid(v){return v&&typeof v.src==='string'&&v.src.length<80000&&(/^views\/(?:(?:front|back)(?:-mid)?\/)?(?:up|down|far|near)\.jpg$/.test(v.src)||/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v.src))&&Number.isFinite(v.zoom)&&v.zoom>0}
-try{const s=JSON.parse(localStorage.getItem(storageKey));if(s){choice=[...new Set((Array.isArray(s.choice)?s.choice:[]).filter(i=>Number.isInteger(i)&&scenes[i]))].slice(0,3);for(const i of choice)if(valid(s.snapshots?.[i]))snapshots[i]=s.snapshots[i];el('reason').value=typeof s.reason==='string'?s.reason:'';el('oral').checked=s.oral===true;opened=s.opened===true}}catch{}
+try{const s=JSON.parse(localStorage.getItem(storageKey));if(s){choice=[...new Set((Array.isArray(s.choice)?s.choice:[]).filter(i=>Number.isInteger(i)&&(scenes[i]||(i>=4&&valid(s.snapshots?.[i])&&Number.isFinite(s.snapshots[i].pose?.pitch)&&Number.isFinite(s.snapshots[i].pose?.fov)&&Number.isFinite(s.snapshots[i].pose?.station)))))].slice(0,3);for(const i of choice)if(valid(s.snapshots?.[i]))snapshots[i]=s.snapshots[i];el('reason').value=typeof s.reason==='string'?s.reason:'';el('oral').checked=s.oral===true;opened=s.opened===true}}catch{}
 function restoreLegacy(){
   let original;try{original=JSON.parse(localStorage.getItem('qinghai-before-reading-v1'))}catch{return}
   if(!original)return;
@@ -69,14 +76,43 @@ function say(msg){clearTimeout(noticeTimer);el('notice').textContent=msg;if(msg)
 function progress(){const n=3-choice.length,why=el('oral').checked||Boolean(el('reason').value.trim());el('read').disabled=Boolean(n)||!why;el('progressHint').textContent=[n?'尚欠 '+n+' 個鏡頭':'',!why?'請口頭或書面說明原因':''].filter(Boolean).join('，');if(el('read').disabled)opened=false;el('after').hidden=!opened}
 function save(){progress();try{localStorage.setItem(storageKey,JSON.stringify({choice,snapshots,reason:el('reason').value,oral:el('oral').checked,opened}));el('saved').textContent='已儲存在此裝置'}catch{el('saved').textContent='此裝置未能儲存'}}
 function showBoard(open){if(open)interruptWalk();el('board').hidden=!open;el('boardToggle').setAttribute('aria-expanded',String(open));(open?el('boardClose'):el('boardToggle')).focus({preventScroll:true})}
-function refresh(){el('count').textContent=choice.length+'/3';const label='檢視及編排分鏡，已選 '+choice.length+' 個鏡頭';el('boardToggle').title=label;el('boardToggle').setAttribute('aria-label',label);el('order').innerHTML=[0,1,2].map(n=>{const i=choice[n],num='第'+['一','二','三'][n]+'鏡';if(i===undefined)return '<div class="slot empty"><small>'+num+'</small>　尚未取景</div>';const name=scenes[i][1],shot=snapshots[i];return '<div class="slot"><img src="'+(shot?.src||pictures[i])+'" alt="'+name+'取景"><span><small>'+num+'</small><br>'+name+'</span><div class="group">'+[[-1,'up','前移',n===0],[1,'down','後移',n===choice.length-1],[0,'remove','移除',false]].map(([d,k,l,disabled])=>'<button class="row-action" data-dir="'+d+'" data-n="'+n+'" aria-label="'+l+name+'" title="'+l+name+'" '+(disabled?'disabled':'')+'>'+icon(k)+'</button>').join('')+'</div></div>'}).join('');const selected=choice.includes(current);tool('pickView',selected?'remove':'frame',selected?'移除目前鏡頭':'選取目前鏡頭');el('pickView').disabled=current<0;progress()}
-function updateView(id){current=scenes.findIndex(s=>s[0]===id);el('looking').textContent=current>=0?scenes[current][2]:'湖邊全景';for(const b of el('presets').children)b.setAttribute('aria-pressed',String(Number(b.dataset.id)===current));refresh()}
-function fallback(){still=true;engine=null;el('world').hidden=true;el('fallback').hidden=false;el('motionToggle').hidden=true;el('fallback').src=stationPhoto(-1);el('fallback').style.objectFit='cover';updateView(null);paintPosition();initStillWalk()}
-const fallbackTouches=new Map();let initialSpan=0,pinchUsed=false;
-const spanStill=()=>{const [a,b]=fallbackTouches.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0};
-el('fallback').addEventListener('pointerdown',e=>{if(!still||e.pointerType!=='touch')return;fallbackTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});el('fallback').setPointerCapture(e.pointerId);if(fallbackTouches.size===2){initialSpan=spanStill();pinchUsed=false}});
-el('fallback').addEventListener('pointermove',e=>{if(!fallbackTouches.has(e.pointerId))return;fallbackTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinchUsed||fallbackTouches.size!==2||!initialSpan)return;const ratio=spanStill()/initialSpan;if(ratio>1.16||ratio<.86){pinchUsed=true;el('presets').children[ratio>1?3:2].click()}});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])el('fallback').addEventListener(ev,e=>{fallbackTouches.delete(e.pointerId);if(fallbackTouches.size<2){initialSpan=0;pinchUsed=false}});
+function refresh(){el('count').textContent=choice.length+'/3';const label='檢視及編排分鏡，已選 '+choice.length+' 個鏡頭';el('boardToggle').title=label;el('boardToggle').setAttribute('aria-label',label);el('order').innerHTML=[0,1,2].map(n=>{const i=choice[n],num='第'+['一','二','三'][n]+'鏡';if(i===undefined)return '<div class="slot empty"><small>'+num+'</small>　尚未取景</div>';const name=nameFor(i),shot=snapshots[i];return '<div class="slot"><img src="'+paintingURL(shot?.src||pictures[i])+'" alt="'+name+'取景"><span><small>'+num+'</small><br>'+name+'</span><div class="group">'+[[-1,'up','前移',n===0],[1,'down','後移',n===choice.length-1],[0,'remove','移除',false]].map(([d,k,l,disabled])=>'<button class="row-action" data-dir="'+d+'" data-n="'+n+'" aria-label="'+l+name+'" title="'+l+name+'" '+(disabled?'disabled':'')+'>'+icon(k)+'</button>').join('')+'</div></div>'}).join('');syncCapture();progress()}
+function syncCapture(){
+  const selected=chosenKey()!==null;
+  tool('pickView',selected?'remove':'frame',selected?'移除目前鏡頭':'選取目前鏡頭');
+  el('pickView').disabled=current===-1||(still&&current===CUSTOM&&!manualReady);
+}
+function updateView(id){
+  const next=id==='custom'?CUSTOM:scenes.findIndex(s=>s[0]===id);
+  if(current!==next){
+    current=next;
+    el('looking').textContent=next===CUSTOM?'自選取景':next<0?'湖邊全景':scenes[next][1];
+    for(const b of el('presets').children)b.setAttribute('aria-pressed',String(Number(b.dataset.id)===next));
+  }
+  syncCapture();
+}
+function fallback(){
+  still=true;engine=null;
+  el('world').hidden=true;el('fallback').hidden=false;
+  if(!fallbackLens&&window.QinghaiFallbackLens)fallbackLens=window.QinghaiFallbackLens.create(el('stillLens'),{assetBase:'views/',getMotionPlate:()=>{const video=el('shoalClip');return current===CUSTOM && video.dataset.shot && video.readyState>=2?{image:video,name:video.dataset.view}:null},onReady:ready=>{
+    manualReady=ready;el('stillLens').hidden=!(ready&&current===CUSTOM);syncCapture();
+  }});
+  const poster=el('fallback');poster.src=paintingURL(stationPhoto(-1));poster.style.objectFit='cover';
+  stillOptics={...opticsStart};updateView(null);paintPosition();initStillWalk();
+}
+function applyManual(pitch,fov){
+  if(!el('board').hidden)return;
+  if(still){
+    stillOptics=window.QinghaiScene.limitOptics(pitch,fov);
+    updateView('custom');paintPosition();
+  }else engine?.setOptics(pitch,fov);
+}
+window.bindQinghaiLens(el('sceneview'),liveOptics,applyManual);
+el('sceneview').addEventListener('keydown',event=>{
+  const {pitch,fov}=liveOptics();
+  if(event.key==='PageUp'||event.key==='PageDown'){event.preventDefault();applyManual(pitch+(event.key==='PageUp'?.045:-.045),fov)}
+  if(['+','=','-','_'].includes(event.key)){event.preventDefault();applyManual(pitch,fov*(event.key==='-'||event.key==='_'?1.08:1/1.08))}
+});
 function motion(playing){tool('motionToggle',playing?'pause':'play',playing?'暫停景物動態':'播放景物動態');el('motionToggle').setAttribute('aria-pressed',String(playing))}
 const stillMotion=matchMedia('(prefers-reduced-motion: reduce)');let walkSign=1,held=0,heldKey='',station=0,targetStation=0,walkFrame=0,previousTick=0,phase=0,loadedStations=false,loadingStations=false;
 const availableStations=new Set([0]),stopFolders=['back/','back-mid/','','front-mid/','front/'],stationMeters=[-2.6,-1.3,0,2.275,4.55],stepLength=.65;
@@ -84,7 +120,9 @@ const nearestStation=()=>stationMeters.reduce((best,v,j)=>Math.abs(v-station)<Ma
 const stationPhoto=(i,pos=nearestStation())=>'views/'+stopFolders[Math.max(0,Math.min(4,pos+2))]+(scenes[i]?.[0]||'overview')+'.jpg';
 const walkedButton=d=>el(d>0?'walkForward':'walkBackward');
 const stillLayers=[];
+let photoCurrent=-1,clipEpoch=0;
 function walkState({moving=false,direction=0,canForward=true,canBackward=true}={}){
+  if(current===CUSTOM)syncCapture();
   for(const [d,allowed] of [[1,canForward],[-1,canBackward]]){
     const button=walkedButton(d);button.disabled=!allowed;button.setAttribute('aria-pressed',String(moving&&direction===d));
   }
@@ -93,13 +131,18 @@ function extents(){let min=0,max=0;while(availableStations.has(min-1))min--;whil
 function stillState(){const [min,max]=extents();walkState({moving:!!held,direction:held,canForward:station<max-.0001,canBackward:station>min+.0001})}
 function removePrevious(){for(const img of stillLayers)img.remove();stillLayers.length=0}
 function paintPosition(){
+  const custom=current===CUSTOM;
+  if(custom)fallbackLens?.update({station,...stillOptics});
+  el("stillLens").hidden=!custom||!manualReady;
+  if(!custom)photoCurrent=current;
+  syncClip();
   const hi=stationMeters.findIndex(v=>v>=station-.000001),lo=Math.max(0,hi-(Math.abs(stationMeters[hi]-station)<.000001?0:1));const low=lo-2,high=hi-2,mix=hi===lo?0:(station-stationMeters[lo])/(stationMeters[hi]-stationMeters[lo]),base=el('fallback');
   const fit='cover';const bob=!stillMotion.matches&&walkFrame?Math.sin(phase*12)*.65*Math.min(1,Math.abs(targetStation-station)*24):0;const shift='translateY('+bob.toFixed(3)+'px)';base.style.transform=shift;
-  base.style.objectFit=fit;const baseUrl=stationPhoto(current,low);
+  base.style.objectFit=fit;const baseUrl=paintingURL(stationPhoto(photoCurrent,low));
   if(base.getAttribute('src')!==baseUrl)base.src=baseUrl;
   if(low===high){removePrevious();return}
   let top=stillLayers[0];if(!top){top=new Image();top.className='walk-previous';top.alt='';top.setAttribute('aria-hidden','true');base.after(top);stillLayers.push(top)}
-  top.style.objectFit=fit;top.style.transform=shift;const upper=stationPhoto(current,high);
+  top.style.objectFit=fit;top.style.transform=shift;const upper=paintingURL(stationPhoto(photoCurrent,high));
   if(top.getAttribute('src')!==upper)top.src=upper;
   top.style.opacity=String(mix);
 }
@@ -136,7 +179,35 @@ function drawStillImage(ctx,img,w,h,alpha){
   g.drawImage(img,(w-a)/2,(h-b)/2+y,a,b);
   ctx.globalAlpha=alpha;ctx.drawImage(layer,0,0);
 }
+function syncClip(){
+  const video=el('shoalClip'),manual=current===CUSTOM;
+  const eligible=station>=4.53&&(current===1||current===3||(manual&&stillOptics.pitch<-.16));
+  if(!eligible){
+    if(video.dataset.shot){clipEpoch++;video.pause();video.hidden=true;delete video.dataset.shot;delete video.dataset.view}
+    el('motionToggle').hidden=true;return;
+  }
+  const name=manual?(stillOptics.fov<=26?'near':'down'):scenes[current][0];
+  const src='views/front/'+name+'-shoal.mp4';
+  el('motionToggle').hidden=false;motion(stillPlaying);
+  if(video.dataset.shot===src){video.hidden=manual||video.readyState<2;return}
+  const epoch=++clipEpoch;
+  video.hidden=true;video.dataset.shot=src;video.dataset.view=name;
+  video.onloadeddata=()=>{
+    if(epoch!==clipEpoch)return;video.hidden=current===CUSTOM;
+    if(current===CUSTOM)fallbackLens?.update({station,...stillOptics});
+    if(stillPlaying)video.play().catch(()=>{});
+  };
+  video.onerror=()=>{if(epoch===clipEpoch){video.hidden=true;el('motionToggle').hidden=true}};
+  video.src=src;video.load();
+}
 function stillShot(){
+  if(current===CUSTOM)return fallbackLens?.snapshot()||null;
+  const video=el('shoalClip');
+  if(!video.hidden && video.readyState>=2){
+    const c=document.createElement('canvas');c.width=208;c.height=Math.max(1,Math.round(208*el('sceneview').clientHeight/el('sceneview').clientWidth));
+    const scale=Math.max(c.width/video.videoWidth,c.height/video.videoHeight),w=video.videoWidth*scale,h=video.videoHeight*scale;
+    c.getContext('2d').drawImage(video,(c.width-w)/2,(c.height-h)/2,w,h);return c.toDataURL('image/jpeg',.82);
+  }
   try{const c=document.createElement('canvas');c.width=208;c.height=Math.round(208*el('sceneview').clientHeight/el('sceneview').clientWidth);
     const g=c.getContext('2d'),image=el('fallback');if(!image.complete||!image.naturalWidth)return stationPhoto(current);
     drawStillImage(g,image,c.width,c.height,1);const old=document.querySelector('.walk-previous');if(old)drawStillImage(g,old,c.width,c.height,Number(getComputedStyle(old).opacity));
@@ -146,7 +217,7 @@ function stillShot(){
 async function initStillWalk(){
   if(loadedStations||loadingStations){stillState();return}loadingStations=true;
   await Promise.all([-1,1,-2,2].map(async pos=>{
-    const image=new Image();image.src=stationPhoto(-1,pos);
+    const image=new Image();image.src=paintingURL(stationPhoto(-1,pos));
     try{await image.decode();availableStations.add(pos);stillState()}catch{}
   }));
   loadedStations=true;loadingStations=false;stillState();
@@ -173,11 +244,30 @@ document.addEventListener('keydown',e=>{const d=walkingKey(e);if(!d||!el('board'
 document.addEventListener('keyup',e=>{if(heldKey&&heldKey===e.code)stopWalk()});
 function interruptWalk(){activePointer=null;stopWalk();if(still)settleStill();else engine?.stopWalking?.()}window.addEventListener('blur',interruptWalk);document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptWalk()});
 motion(false);refresh();save();try{engine=window.QinghaiScene.mount(el('world'),{onReady:()=>{if(!still)el('world').classList.add('ready')},onWalkState:walkState,onLook:updateView,onMotionChange:motion,onError:fallback});if(!engine)fallback()}catch{fallback()}
-el('motionToggle').onclick=()=>engine?.setMotionPlaying(el('motionToggle').getAttribute('aria-pressed')!=='true');
-el('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=Number(b.dataset.id);if(still){el('fallback').alt=scenes[i][2];current=i;paintPosition()}else engine?.lookAt(scenes[i][0]);updateView(scenes[i][0])};
-
-function resetView(){if(still)fallback();else engine?.reset();updateView(null)}el('resetView').onclick=resetView;
-el('pickView').onclick=()=>{if(current<0)return;if(choice.includes(current)){choice=choice.filter(i=>i!==current);delete snapshots[current];say('已移除'+scenes[current][1])}else if(choice.length<3){choice.push(current);try{const shot={src:still?stillShot():engine?.snapshot(),zoom};if(valid(shot))snapshots[current]=shot}catch{}say('已選取'+scenes[current][1]+'（'+choice.length+'/3）')}else{say('已有三個鏡頭，請先移除其中一個。');return}refresh();save()};
+el('motionToggle').onclick=()=>{if(!still){engine?.setMotionPlaying(el('motionToggle').getAttribute('aria-pressed')!=='true');return}stillPlaying=!stillPlaying;motion(stillPlaying);const v=el('shoalClip');if(stillPlaying)v.play().catch(()=>{});else v.pause();if(current===CUSTOM)fallbackLens?.update({station,...stillOptics})};
+el('presets').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const i=Number(b.dataset.id),id=scenes[i][0];
+  if(still){stillOptics={...window.QinghaiScene.shots[id]};updateView(id);el('fallback').alt=scenes[i][1];paintPosition()}
+  else engine?.lookAt(id);
+};
+function resetView(){
+  if(still){stillOptics={...opticsStart};updateView(null);paintPosition()}else engine?.reset();
+}
+el('resetView').onclick=resetView;
+el('pickView').onclick=()=>{
+  if(current===-1)return;
+  const selected=chosenKey();
+  if(selected!==null){const name=nameFor(selected);choice=choice.filter(k=>k!==selected);delete snapshots[selected];say('已移除'+name)}
+  else{
+    if(choice.length===3){say('已有三個鏡頭，請先移除其中一個。');return}
+    const key=current===CUSTOM?Math.max(3,...choice)+1:current;
+    const shot={src:still?stillShot():engine?.snapshot(),zoom:46/liveOptics().fov,pose:{...liveOptics(),station:stationNow()}};
+    if(!valid(shot)){say('畫面正在載入，請稍後取景。');return}
+    snapshots[key]=shot;choice.push(key);say('已選取'+nameFor(key)+'（'+choice.length+'/3）');
+  }
+  refresh();save();
+};
 el('boardToggle').onclick=()=>showBoard(true);el('boardClose').onclick=()=>showBoard(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('board').hidden)showBoard(false)});
 el('order').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=Number(b.dataset.n),d=Number(b.dataset.dir);if(!d){delete snapshots[choice[n]];choice.splice(n,1)}else if(n+d>=0&&n+d<choice.length)[choice[n],choice[n+d]]=[choice[n+d],choice[n]];refresh();save();(el('order').querySelector('[data-n="'+Math.min(choice.length-1,n+d)+'"]:not(:disabled)')||el('boardClose')).focus({preventScroll:true})};
 el('reason').oninput=el('oral').onchange=save;el('read').onclick=()=>{if(el('read').disabled)return;opened=true;save();el('after').scrollIntoView({block:'nearest'})};

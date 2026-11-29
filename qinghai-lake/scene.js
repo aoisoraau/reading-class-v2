@@ -1,14 +1,15 @@
 /* Qinghai Lake, an original fixed-viewpoint landscape. */
 (() => {
   const engine = new URL('vendor/three.module.js', document.currentScript.src).href;
-  const meadowURL=new URL("meadow.js?v=20261129land",document.currentScript.src).href;
-  const wildlifeURL=new URL("wildlife.js?v=20261129land",document.currentScript.src).href;
+  const meadowURL=new URL("meadow.js?v=fieldstudy1",document.currentScript.src).href;
+  const wildlifeURL=new URL("wildlife.js?v=fieldstudy1",document.currentScript.src).href;
   const finishURL=new URL("oil-finish.js",document.currentScript.src).href;
   const shoreURL=new URL("meadow-vista.jpg",document.currentScript.src).href;
   const bedURL=new URL("lakebed-paint.jpg",document.currentScript.src).href;
   const ridgeURL=new URL("ridge-profile.js",document.currentScript.src).href;
   const rockURL=new URL("mountain-paint.jpg",document.currentScript.src).href;
   const skyURL=new URL("lake-sky.jpg",document.currentScript.src).href;
+  const cloudURL=new URL("upper-cloud-oil.jpg",document.currentScript.src).href;
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
   // The path follows one azimuth through the grass bank; optics are independent.
   const startX=-8.45,startZ=5.70,azimuth=Math.atan2(1,.48);
@@ -26,6 +27,9 @@
     up:{pitch:.23,fov:45},down:{pitch:-.46,fov:56},
     far:{pitch:.012,fov:22},near:{pitch:-.39,fov:24}
   });
+  function limitOptics(pitch,fov){
+    return {pitch:clamp(pitch,-.78,.58),fov:clamp(fov,18,62)};
+  }
   function mount(canvas, options={}) {
     const listeners=[];
     let ended=false,scene,camera,renderer,finish,animateWorld,observer,frame=0,view=opening;
@@ -101,32 +105,14 @@
       if(!Object.hasOwn(shots,id))return;
       view=shots[id];options.onLook?.(id);
     }
-    // A deliberate pinch selects one named view. It never changes the lens continuously.
-    const previousTouchAction=canvas.style.touchAction;
-    canvas.style.touchAction='pan-y';
-    let pinchStart=0,pinchUsed=false;
-    function fingerSpan(touches){return Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);}
-    function pinch(event){
-      const contacts=event.touches;
-      if(contacts.length===0){pinchStart=0;pinchUsed=false;return;}
-      if(contacts.length!==2){if(pinchStart)pinchUsed=true;return;}
-      if(event.cancelable)event.preventDefault();
-      if(pinchUsed)return;
-      const span=fingerSpan(contacts);
-      if(!pinchStart){pinchStart=span;return;}
-      const ratio=span/pinchStart;
-      if(Math.abs(span-pinchStart)>=14&&(ratio>1.17||ratio<.85)){
-        pinchUsed=true;aim(ratio>1?'near':'far');
-      }
+    function setOptics(pitch,fov){
+      if(!Number.isFinite(pitch)||!Number.isFinite(fov))return;
+      view=limitOptics(pitch,fov);
+      options.onLook?.('custom');
     }
-    for(const name of ['touchstart','touchmove','touchend','touchcancel']){
-      canvas.addEventListener(name,pinch,{passive:false});
-      listeners.push(()=>canvas.removeEventListener(name,pinch));
-    }
-    listeners.push(()=>{canvas.style.touchAction=previousTouchAction;});
     const api={
       setMotionPlaying,setWalkDirection,resetPosition,stopWalking:stopImmediately,
-      lookAt:aim,
+      lookAt:aim,setOptics,getOptics:()=>({...view}),getPosition:()=>distance,
       snapshot(){
         if(!renderer||!scene||!camera||ended)return null;
         try{
@@ -169,6 +155,8 @@
     return api;
   }
   function build(T,scene,onVista){
+    let finishedSurfaces=0;
+    function surfaceReady(){if(++finishedSurfaces===2)onVista()}
     let key=87321;const rnd=()=>((key=(Math.imul(key,1664525)+1013904223)>>>0)/4294967296);
     const between=(a,b)=>a+(b-a)*rnd(), pick=a=>a[Math.floor(rnd()*a.length)];
     const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -204,17 +192,30 @@
     const waterClock={value:0},walkDistance={value:0};
     // The base panorama remains visible beyond the bounds of the shore painting,
     // notably when students tilt up and zoom into a cloud.
+    const upperCloud={value:skyTexture},cloudPresent={value:0};
+    new T.TextureLoader().load(cloudURL,texture=>{
+      texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+      upperCloud.value=texture;cloudPresent.value=1;surfaceReady();
+    },undefined,surfaceReady);
     dome.material.onBeforeCompile=shader=>{
       shader.uniforms.skyClock=waterClock;
-      shader.vertexShader='varying float skyElevation;\n'+shader.vertexShader.replace('#include <project_vertex>',
-        '#include <project_vertex>\nskyElevation=normalize(transformed).y;');
-      shader.fragmentShader='varying float skyElevation;uniform float skyClock;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      shader.uniforms.upperCloud=upperCloud;shader.uniforms.cloudPresent=cloudPresent;
+      shader.vertexShader='varying float skyElevation; varying vec3 skyDirection;\n'+shader.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\nskyDirection=mat3(modelMatrix)*normalize(transformed);skyElevation=normalize(skyDirection).y;');
+      shader.fragmentShader='varying float skyElevation; varying vec3 skyDirection; uniform float skyClock; uniform sampler2D upperCloud; uniform float cloudPresent;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         float skyMask=smoothstep(.13,.29,skyElevation);
         vec2 windUv=vMapUv;
         // A longitude shift moves cloud paint continuously around the panorama.
         windUv.x=fract(windUv.x+skyMask*skyClock*.00092);
         windUv.y+=skyMask*.0014*(sin(14.*windUv.x+.14*skyClock)-sin(14.*vMapUv.x));
-        diffuseColor*=texture2D(map,windUv);`);
+        vec3 cloudRay=normalize(skyDirection);
+        float elevation=asin(clamp(cloudRay.y,-1.,1.));
+        float bearing=atan(cloudRay.x,-cloudRay.z)-${azimuth.toFixed(8)};
+        float windAngle=skyClock*.00578053*smoothstep(.09,.22,cloudRay.y);
+        float u=.51+(bearing-windAngle)/1.72;
+        vec2 cloudUV=vec2(1.-abs(mod(u,2.)-1.),clamp((elevation+.045)/1.19,0.,1.));
+        float blend=smoothstep(.07,.28,elevation)*cloudPresent;
+        diffuseColor*=mix(texture2D(map,windUv),texture2D(upperCloud,cloudUV),blend);`);
     };
     const paintedSky=new T.TextureLoader().load(skyURL,tex=>{
       tex.colorSpace=T.SRGBColorSpace;dome.material.map=tex;dome.material.needsUpdate=true;skyTexture.dispose();
@@ -262,12 +263,21 @@
     }
     strip(roadway,road,.5);
     const water=paint(['#236b91','#3385a6','#65a9b4','#23759a','#8fbdb7','#4085a7'],24);
+    // Connected strip of clear shallows. At a grazing angle from the starting
+    // meadow the sky reflection conceals the bed; closer to shore it opens.
+    const clearStrip=`float shallowStrip(vec2 p){
+      vec2 d=p-vec2(.65,1.18);
+      float along=dot(d,vec2(.902,-.433)),across=dot(d,vec2(.433,.902));
+      float width=mix(1.42,2.14,smoothstep(.2,3.,along));
+      float sides=1.-smoothstep(width,width+1.65,abs(across));
+      return sides*smoothstep(-3.45,-1.20,along)*(1.-smoothstep(3.55,6.4,along));
+    }`;
     water.transparent=true;water.depthWrite=false;
     water.onBeforeCompile=shader=>{
       shader.uniforms.waterClock=waterClock;shader.uniforms.walkDistance=walkDistance;
       shader.vertexShader='varying vec3 lakeWorld;\n'+shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nlakeWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
-      shader.fragmentShader='varying vec3 lakeWorld;uniform float waterClock;uniform float walkDistance;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-        vec2 p=lakeWorld.xz;float shallow=(1.-smoothstep(1.35,3.65,length((p-vec2(.65,1.18))*vec2(.9,1.))))*smoothstep(1.3,4.45,walkDistance);
+      shader.fragmentShader=clearStrip+'\nvarying vec3 lakeWorld;uniform float waterClock;uniform float walkDistance;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+        vec2 p=lakeWorld.xz;float shallow=shallowStrip(p)*smoothstep(1.3,4.45,walkDistance);
         float ripple=sin(p.y*13.+p.x*2.4+2.0*sin(p.x*3.7+p.y*3.1)+1.35*cos(p.x*2.47-p.y*1.43-waterClock*.31)+waterClock*.82);
         float crest=smoothstep(.92,.998,ripple)*(.04+.96*smoothstep(.05,.9,sin(p.x*5.4+p.y*1.3-waterClock*.65)));
         float small=smoothstep(.85,.995,sin(p.y*51.+p.x*8.5+sin(p.x*7.-waterClock*.2)));
@@ -338,8 +348,11 @@
             `:''}
             paintUv.x=1.-abs(mod(paintUv.x,2.)-1.);
             vec3 pigment=texture2D(terrainPlate,clamp(paintUv,0.,1.)).rgb;
+            // Outside the painted foreground, retain the real tiled grass/soil.
+            // Fade before the last pigment row can stretch across the ground.
+            ${material===grassMat||material===earthMat?'inside*=smoothstep(.012,.11+.018*sin(8.9*paintUv.x),paintUv.y);':''}
             float weight=inside*${strength.toFixed(2)};
-            ${isWater?'weight*=1.-smoothstep(1.3,4.45,walkDistance)*(1.-smoothstep(1.35,3.65,length((plateWorld.xz-vec2(.65,1.18))*vec2(.9,1.))));':''}
+            ${isWater?'weight*=1.-smoothstep(1.3,4.45,walkDistance)*shallowStrip(plateWorld.xz);':''}
             outgoingLight=mix(outgoingLight,pigment,weight);
             ${isWater?`
               // Scatter short warm/cool reflection strokes *after* the static
@@ -361,8 +374,8 @@
         material.customProgramCacheKey=()=> 'qinghai-painted-'+(isWater?'water':isSky?'sky':'land')+'-'+strength;
         material.needsUpdate=true;
       }
-      import(ridgeURL).then(({mountRidge})=>mountRidge(T,scene,paintingCamera)).then(onVista,onVista);
-    },undefined,onVista);
+      import(ridgeURL).then(({mountRidge})=>mountRidge(T,scene,paintingCamera)).then(surfaceReady,surfaceReady);
+    },undefined,surfaceReady);
     const batches=new Map(),dummy=new T.Object3D();
     function dab(geom,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
       if(!batches.has(mat))batches.set(mat,new Map());const byMesh=batches.get(mat);
@@ -374,8 +387,10 @@
     for(const [mat,items] of batches){for(const [geo,matrices] of items){let inst=new T.InstancedMesh(geo,mat,matrices.length);matrices.forEach((m,i)=>inst.setMatrixAt(i,m));inst.computeBoundingSphere();scene.add(inst);}}
     return (t,walk)=>{waterClock.value=t;walkDistance.value=walk;};
   }
-  window.QinghaiScene={mount};
+  window.QinghaiScene={mount,opening,shots,limitOptics};
 })();
+
+
 
 
 

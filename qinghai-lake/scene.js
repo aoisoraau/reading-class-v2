@@ -234,14 +234,8 @@
         vec4 skyColour=mix(texture2D(map,windUv),vec4(lowAir,1.),cloudPresent);
         diffuseColor*=skyColour;`);
     };
-    const paintedSky=new T.TextureLoader().load(skyURL,tex=>{
+    new T.TextureLoader().load(skyURL,tex=>{
       tex.colorSpace=T.SRGBColorSpace;dome.material.map=tex;dome.material.needsUpdate=true;skyTexture.dispose();
-      // Wrap the close water detail with mirrored edges, keeping the shore and fish in geometry.
-      const tile=document.createElement('canvas');tile.width=tile.height=512;
-      const ctx=tile.getContext('2d'),img=tex.image;
-      ctx.drawImage(img,img.width*.12,img.height*.74,img.width*.35,img.height*.23,0,0,512,512);
-      const wt=new T.CanvasTexture(tile);wt.wrapS=wt.wrapT=T.MirroredRepeatWrapping;wt.repeat.set(33,36);wt.colorSpace=T.SRGBColorSpace;
-      water.map.dispose();water.map=wt;water.needsUpdate=true;
     });
     const water=paint(['#236b91','#3385a6','#65a9b4','#23759a','#8fbdb7','#4085a7'],24);
     // Optical depth follows the connected bank, including the coves on either side.
